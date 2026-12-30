@@ -9,6 +9,8 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityFluidInteraction;
 import net.minecraft.world.level.Level;
@@ -32,6 +34,9 @@ public abstract class MixinEntityFluidInteraction {
     private EntityFluidInteraction.Tracker getOrCreateTrackerFor(final Holder<Fluid> fluidType) {
         throw new AssertionError();
     }
+
+    @Shadow
+    public abstract boolean isInFluid(TagKey<Fluid> fluid);
 
     @Shadow
     public abstract boolean update(Entity entity, boolean ignoreCurrent);
@@ -96,11 +101,17 @@ public abstract class MixinEntityFluidInteraction {
         }
 
         final Level level = entity.level();
+        final boolean[] inShipFluid = {false};
         VSGameUtilsKt.transformFromWorldToNearbyShips(level, box, (shipBox) -> {
             valkyrienskies$shipBox = shipBox;
-            inFluid[0] |= this.update(entity, ignoreCurrent);
+            inShipFluid[0] |= this.update(entity, ignoreCurrent);
         });
         valkyrienskies$shipBox = null;
+        inFluid[0] |= inShipFluid[0];
+        // In the world the water block does this, but only for whoever is at its place in the world
+        if (inShipFluid[0] && !level.isClientSide() && entity.isOnFire() && isInFluid(FluidTags.WATER)) {
+            entity.clearFire();
+        }
 
         updateEyesInShipFluid(entity, level);
         return inFluid[0];

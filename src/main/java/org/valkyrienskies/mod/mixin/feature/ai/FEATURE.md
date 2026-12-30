@@ -24,5 +24,5 @@ ships.
   getBlockState of isFree, determines blockages in open spaces
 * `SwimNodeEvaluatorMixin#isPathFindableRedirectIsFree` Redirects
   isPathFindable of isFree, determines possible nodes in water
-* `WalkNodeEvaluatorMixin#getBlockPathTypeForShips` Redirects
-  getBlockPathTypeRaw to respect ships
+* `MixinPathfindingContext#vs$addShips` Adds ships to what a mob finds at a block
+* `MixinPathNavigationRegion` Keeps the ships near one path search

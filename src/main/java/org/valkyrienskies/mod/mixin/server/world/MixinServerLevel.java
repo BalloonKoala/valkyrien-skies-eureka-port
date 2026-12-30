@@ -11,11 +11,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;
@@ -81,9 +77,13 @@ public abstract class MixinServerLevel implements IShipObjectWorldServerProvider
     public abstract int sectionsToVillage(SectionPos arg);
 
 
-    // Map from ChunkPos to the list of voxel chunks that chunk owns
+    // The chunks physics has, all their sections with them
     @Unique
-    private final Map<ChunkPos, List<Vector3ic>> vs$knownChunks = new HashMap<>();
+    private final LongOpenHashSet vs$knownChunks = new LongOpenHashSet();
+
+    // The chunks physics needs, worked out again every tick
+    @Unique
+    private final LongOpenHashSet vs$neededChunks = new LongOpenHashSet();
 
     // Maps chunk pos to number of ticks we have considered unloading the chunk
     @Unique
@@ -182,8 +182,7 @@ public abstract class MixinServerLevel implements IShipObjectWorldServerProvider
     private void vs$loadChunk(@NotNull final ChunkAccess worldChunk, final List<VsiTerrainUpdate> voxelShapeUpdates) {
         // Remove the chunk pos from vs$chunksToUnload if its present
         vs$chunksToUnload.remove(worldChunk.getPos().pack());
-        if (!vs$knownChunks.containsKey(worldChunk.getPos())) {
-            final List<Vector3ic> voxelChunkPositions = new ArrayList<>();
+        if (vs$knownChunks.add(worldChunk.getPos().pack())) {
 
             final int chunkX = worldChunk.getPos().x();
             final int chunkZ = worldChunk.getPos().z();
@@ -194,7 +193,6 @@ public abstract class MixinServerLevel implements IShipObjectWorldServerProvider
                 final LevelChunkSection chunkSection = chunkSections[sectionY];
                 final Vector3ic chunkPos =
                     new Vector3i(chunkX, worldChunk.getSectionYFromSectionIndex(sectionY), chunkZ);
-                voxelChunkPositions.add(chunkPos);
 
                 if (chunkSection != null && !chunkSection.hasOnlyAir()) {
                     // Add this chunk to the ground rigid body
@@ -206,7 +204,8 @@ public abstract class MixinServerLevel implements IShipObjectWorldServerProvider
                     final ServerLevel thisAsLevel = ServerLevel.class.cast(this);
                     final LoadedServerShip
                         ship = VSGameUtilsKt.getLoadedShipManagingPos(thisAsLevel, chunkX, chunkZ);
-                    if (ship != null) {
+                    // Asks the section's list of different blocks first, most ships don't have a single wing
+                    if (ship != null && chunkSection.maybeHas(state -> state.getBlock() instanceof WingBlock)) {
                         // Sussy cast, but I don't want to expose this directly through the vs-core api
                         final WingManager shipAsWingManager = ship.getWingManager();
                         final MutableBlockPos mutableBlockPos = new MutableBlockPos();
@@ -238,7 +237,6 @@ public abstract class MixinServerLevel implements IShipObjectWorldServerProvider
                     voxelShapeUpdates.add(emptyVoxelShapeUpdate);
                 }
             }
-            vs$knownChunks.put(worldChunk.getPos(), voxelChunkPositions);
         }
     }
 
@@ -263,16 +261,19 @@ public abstract class MixinServerLevel implements IShipObjectWorldServerProvider
         // Turned off in added-features.toml, physics gets every loaded chunk like Valkyrien Skies 2.4.11. In 26.x the
         // chunks around players carry no ticket of their own, so then being fully loaded is enough.
         final boolean onlyNearShips = AddedFeatures.getTerrainOnlyNearShips();
-        final LongOpenHashSet needed = onlyNearShips
-            ? vs$chunksNeededByPhysics(shipObjectWorld, dimension, shipAreas)
-            : new LongOpenHashSet(chunkMapAccessor.getVisibleChunkMap().keySet());
+        final LongOpenHashSet needed = vs$neededChunks;
+        needed.clear();
+        if (onlyNearShips) {
+            vs$addChunksNeededByPhysics(needed, shipObjectWorld, dimension, shipAreas);
+        } else {
+            needed.addAll(chunkMapAccessor.getVisibleChunkMap().keySet());
+        }
         if (AddedFeatures.getGroundLoadedUnderShips()) ShipTerrainTickets.tick(self, shipObjectWorld, dimension);
 
         final LongIterator neededIterator = needed.iterator();
         while (neededIterator.hasNext()) {
             final long key = neededIterator.nextLong();
-            final ChunkPos holderPos = ChunkPos.unpack(key);
-            if (vs$knownChunks.containsKey(holderPos)) continue;
+            if (vs$knownChunks.contains(key)) continue;
             final ChunkHolder chunkHolder = chunkMapAccessor.callGetVisibleChunkIfPresent(key);
             if (chunkHolder == null) continue;
             // Only load chunks that haven't been loaded before, and have a ticket
@@ -289,24 +290,22 @@ public abstract class MixinServerLevel implements IShipObjectWorldServerProvider
             }
         }
 
-        final Iterator<Entry<ChunkPos, List<Vector3ic>>> knownChunkPosIterator = vs$knownChunks.entrySet().iterator();
-        while (knownChunkPosIterator.hasNext()) {
-            final Entry<ChunkPos, List<Vector3ic>> knownChunkPosEntry = knownChunkPosIterator.next();
-            final long chunkPos = knownChunkPosEntry.getKey().pack();
+        final LongIterator knownChunks = vs$knownChunks.iterator();
+        while (knownChunks.hasNext()) {
+            final long chunkPos = knownChunks.nextLong();
             // Unload chunks if they don't have tickets, if they're not in the visible chunks, or no ship is near anymore
-            final ChunkPos knownPos = knownChunkPosEntry.getKey();
             if (!needed.contains(chunkPos)
                 || (onlyNearShips && distanceManagerAccessor.getTicketStorage().getTickets(chunkPos).isEmpty())
                 || chunkMapAccessor.callGetVisibleChunkIfPresent(chunkPos) == null) {
                 final long ticksWaitingToUnload = vs$chunksToUnload.getOrDefault(chunkPos, 0L);
                 if (ticksWaitingToUnload > VS$CHUNK_UNLOAD_THRESHOLD) {
                     // Unload this chunk
-                    for (final Vector3ic unloadedChunk : knownChunkPosEntry.getValue()) {
-                        final VsiTerrainUpdate deleteVoxelShapeUpdate =
-                            getVsCore().newDeleteTerrainUpdate(unloadedChunk.x(), unloadedChunk.y(), unloadedChunk.z());
-                        voxelShapeUpdates.add(deleteVoxelShapeUpdate);
+                    final int minSectionY = self.getMinSectionY();
+                    for (int i = 0; i < self.getSectionsCount(); i++) {
+                        voxelShapeUpdates.add(getVsCore().newDeleteTerrainUpdate(
+                            ChunkPos.getX(chunkPos), minSectionY + i, ChunkPos.getZ(chunkPos)));
                     }
-                    knownChunkPosIterator.remove();
+                    knownChunks.remove();
                     vs$chunksToUnload.remove(chunkPos);
                 } else {
                     vs$chunksToUnload.put(chunkPos, ticksWaitingToUnload + 1);
@@ -356,14 +355,13 @@ public abstract class MixinServerLevel implements IShipObjectWorldServerProvider
     }
 
     /**
-     * Every chunk physics needs in this dimension: the chunks of every ship, and the terrain near ships. Nothing while
-     * no ship is loaded at all.
+     * Adds every chunk physics needs in this dimension: the chunks of every ship, and the terrain near ships. Nothing
+     * while no ship is loaded at all.
      */
     @Unique
-    private static LongOpenHashSet vs$chunksNeededByPhysics(final VsiServerShipWorld shipWorld, final String dimension,
-        final List<int[]> areas) {
-        final LongOpenHashSet needed = new LongOpenHashSet();
-        if (shipWorld.getLoadedShips().isEmpty()) return needed;
+    private static void vs$addChunksNeededByPhysics(final LongOpenHashSet needed, final VsiServerShipWorld shipWorld,
+        final String dimension, final List<int[]> areas) {
+        if (shipWorld.getLoadedShips().isEmpty()) return;
         for (final int[] area : areas) {
             for (int x = area[0]; x <= area[2]; x++) {
                 for (int z = area[1]; z <= area[3]; z++) needed.add(ChunkPos.pack(x, z));
@@ -373,17 +371,15 @@ public abstract class MixinServerLevel implements IShipObjectWorldServerProvider
             if (!dimension.equals(ship.getChunkClaimDimension())) continue;
             ship.getActiveChunksSet().forEach((x, z) -> needed.add(ChunkPos.pack(x, z)));
         }
-        return needed;
     }
 
     @Override
     public boolean isChunkKnownToPhysics(final int chunkX, final int chunkZ) {
-        return vs$knownChunks.containsKey(new ChunkPos(chunkX, chunkZ));
+        return vs$knownChunks.contains(ChunkPos.pack(chunkX, chunkZ));
     }
 
     @Override
     public void removeChunk(final int chunkX, final int chunkZ) {
-        final ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
-        vs$knownChunks.remove(chunkPos);
+        vs$knownChunks.remove(ChunkPos.pack(chunkX, chunkZ));
     }
 }

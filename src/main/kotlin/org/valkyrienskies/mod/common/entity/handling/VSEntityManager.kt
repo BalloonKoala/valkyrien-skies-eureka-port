@@ -1,6 +1,5 @@
 package org.valkyrienskies.mod.common.entity.handling
 
-import com.google.common.cache.CacheBuilder
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.Entity
@@ -10,7 +9,7 @@ import org.valkyrienskies.mod.common.ValkyrienSkiesMod
 import org.valkyrienskies.mod.common.networking.PacketSyncVSEntityTypes
 import org.valkyrienskies.mod.common.util.MinecraftPlayer
 import org.valkyrienskies.mod.common.vsCore
-import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.text.RegexOption.IGNORE_CASE
 
 // TODO if needed initialize the handler with certain settings
@@ -21,8 +20,8 @@ object VSEntityManager {
     private val default = WorldEntityHandler
     private var contraptionHandler: VSEntityHandler = DefaultShipyardEntityHandler
 
-    private val defaultHandlersCache =
-        CacheBuilder.newBuilder().expireAfterAccess(Duration.ofMinutes(5)).build<EntityType<*>, VSEntityHandler>()
+    // The handler of every entity type seen so far. Asked many times a tick for every entity, from more than one thread
+    private val handlers = ConcurrentHashMap<EntityType<*>, VSEntityHandler>()
 
     init {
         register(Identifier.fromNamespaceAndPath(ValkyrienSkiesMod.MOD_ID, "shipyard"), DefaultShipyardEntityHandler)
@@ -53,21 +52,22 @@ object VSEntityManager {
      */
     fun pair(entityType: EntityType<*>, entityHandler: VSEntityHandler) {
         entityHandlers[entityType] = entityHandler
+        handlers.remove(entityType)
     }
 
     fun getHandler(entity: Entity): VSEntityHandler {
-        return entityHandlers[entity.type] ?: getDefaultHandler(entity)
+        return handlers[entity.type] ?: findHandler(entity)
     }
 
-    // Uses some heuristics to try to figure out which VSEntityHandler we should use for an entity
-    private fun getDefaultHandler(entity: Entity): VSEntityHandler {
-        // Looked up for every entity many times a tick, only make the lambda the first time
-        return defaultHandlersCache.getIfPresent(entity.type)
-            ?: defaultHandlersCache.get(entity.type) { determineDefaultHandler(entity) }
+    private fun findHandler(entity: Entity): VSEntityHandler {
+        val handler = entityHandlers[entity.type] ?: determineDefaultHandler(entity)
+        handlers[entity.type] = handler
+        return handler
     }
 
     private val seatRegistryName = "(?<![a-z])(seat|chair)(?![a-z])".toRegex(IGNORE_CASE)
 
+    // Uses some heuristics to try to figure out which VSEntityHandler we should use for an entity
     private fun determineDefaultHandler(entity: Entity): VSEntityHandler {
         try {
             val className = entity::class.java.simpleName

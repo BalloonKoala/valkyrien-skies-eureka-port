@@ -1,11 +1,12 @@
 # Changes from the original mods
 
-This project is a modified version of **Valkyrien Skies 2.4.11** and **VS Eureka 1.6.4**, combined into one mod. It was changed in November 2026. Source files across `src/` have been modified from the originals, as listed here.
+This project is a modified version of **Valkyrien Skies 2.4.11** and **VS Eureka 1.6.4**, combined into one mod. It was changed in November and December 2026. Source files across `src/` have been modified from the originals, as listed here.
 
 ## Porting
 - Combined both mods into one Fabric mod
-- Updated from Minecraft 1.20.1 to Minecraft 26.3, including the new rendering, networking and world storage code
-- Added support for Sodium 0.9.3
+- Updated from Minecraft 1.20.1 to Minecraft 26.3 and 26.4.1, including the new rendering, networking and world storage code
+- Added support for Sodium 0.9.3 and 0.9.4
+- The new calcite, packed ice and snow blocks of 26.4 have their own weights
 
 ## Fixes
 - Entities stay on their spot on moving ships, drawn relative to the deck
@@ -29,6 +30,16 @@ This project is a modified version of **Valkyrien Skies 2.4.11** and **VS Eureka
 - Big ships with a helm (over about 2000 blocks) skip VS's air drag that went over every block every physics step, which took most of the physics thread and made big ships and the people on them stutter
 - Engines on big boats get their push from how much of the hull is in water, measured under the ship. VS said almost none for a big boat, so its engines hardly pushed
 - Rails, and other blocks a player placed that the helm otherwise leaves behind (stone, dirt, gravel and the like), come along when a ship is assembled. Before, rails on those blocks broke off. A rail on a block that does stay behind stays behind with it
+
+## Performance
+- Looking up the ships near an entity, block or player uses a list that is made once per tick and only made again when a ship has moved, instead of asking the physics core every time
+- Pathfinding only looks at the ships near the path and reads their blocks directly, and mobs find paths to spots on a ship's deck
+- Checks that ran for every entity stop early when no ship is near it
+- Ship sections are checked against the view with fewer calculations and no temporary objects, and empty ones are skipped
+- Physics gets chunks in a form that is kept and reused instead of built again every time
+- Players on a ship get the positions of everyone on it, whatever the distance, so nobody freezes or jumps on huge ships
+- Getting off a seat puts the player at a spot on the ship instead of a guessed spot in the world, so it works at any speed and ping
+- Water on a ship puts out fire
 
 ## New features
 - Cushions work on ships, and a cushion in front of a helm is a driver's seat

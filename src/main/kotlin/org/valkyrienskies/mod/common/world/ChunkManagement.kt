@@ -42,7 +42,7 @@ object ChunkManagement {
         // for now, just do all the watch tasks
 
         chunkWatchTasks.forEach { chunkWatchTask: VsiChunkWatchTask ->
-            logger.debug(
+            if (logger.isDebugEnabled) logger.debug(
                 "Watch task for dimension " + chunkWatchTask.dimensionId + ": " +
                     chunkWatchTask.chunkX + " : " + chunkWatchTask.chunkZ
             )
@@ -77,7 +77,7 @@ object ChunkManagement {
         }
 
         chunkUnwatchTasks.forEach { chunkUnwatchTask: VsiChunkUnwatchTask ->
-            logger.debug(
+            if (logger.isDebugEnabled) logger.debug(
                 "Unwatch task for dimension " + chunkUnwatchTask.dimensionId + ": " +
                     chunkUnwatchTask.chunkX + " : " + chunkUnwatchTask.chunkZ
             )
@@ -156,11 +156,11 @@ object ChunkManagement {
             }
             ship.activeChunksSet.forEach { chunkX, chunkZ ->
                 val key = ChunkPos.pack(chunkX, chunkZ)
-                val chunkPos = ChunkPos(chunkX, chunkZ)
-                if (whole.forced.add(key)) level.chunkSource.updateChunkForced(chunkPos, true)
+                if (whole.forced.add(key)) level.chunkSource.updateChunkForced(ChunkPos(chunkX, chunkZ), true)
                 for (uuid in whole.watchedByCore.keys) {
                     val sent = whole.sentTo.getOrPut(uuid) { LongOpenHashSet() }
                     if (!sent.add(key)) continue
+                    val chunkPos = ChunkPos(chunkX, chunkZ)
                     level.server.executeIf({ level.isTickingChunk(chunkPos) }) {
                         val player = server.playerList.getPlayer(uuid) ?: return@executeIf
                         (level.chunkSource.chunkMap as ChunkMapAccessor).callMarkChunkPendingToSend(player, chunkPos)

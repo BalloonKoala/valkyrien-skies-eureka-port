@@ -16,6 +16,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.lists.SortedRenderLists;
 import net.caffeinemc.mods.sodium.client.render.chunk.lists.VisibleChunkCollector;
 import net.caffeinemc.mods.sodium.client.render.chunk.occlusion.SectionTree;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegionManager;
+import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
 import net.caffeinemc.mods.sodium.client.util.FogParameters;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.estimation.UploadResourceBudget;
@@ -23,7 +24,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -33,7 +33,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.valkyrienskies.core.api.ships.ClientShip;
+import org.valkyrienskies.mod.client.render.ShipSectionBox;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
+import org.valkyrienskies.mod.compat.LoadedMods;
 import org.valkyrienskies.mod.compat.SodiumCompat;
 import org.valkyrienskies.mod.mixinducks.mod_compat.sodium.RenderSectionManagerDuck;
 
@@ -60,6 +62,9 @@ public abstract class MixinRenderSectionManager implements RenderSectionManagerD
      */
     @Unique
     private final List<RenderSection> vs$shipTasks = new ArrayList<>();
+
+    @Unique
+    private final ShipSectionBox vs$sectionBox = new ShipSectionBox();
 
     @Override
     public WeakHashMap<ClientShip, SortedRenderLists> vs_getShipRenderLists() {
@@ -93,35 +98,53 @@ public abstract class MixinRenderSectionManager implements RenderSectionManagerD
         shipRenderLists.clear();
         vs$shipTasks.clear();
 
+        // With shaders the same lists get drawn from the sun's point of view too, for that everything has to stay in
+        final boolean onlyInView = !LoadedMods.getIris();
+        final CameraTransform eye = viewport.getTransform();
+        final ShipSectionBox box = vs$sectionBox;
+        final int minSectionY = level.getMinSectionY();
+
         for (final ClientShip ship : VSGameUtilsKt.getShipObjectWorld(Minecraft.getInstance()).getLoadedShips()) {
             final VisibleChunkCollector collector = new VisibleChunkCollector(regions, frame);
+            box.startShip(ship.getRenderTransform().getShipToWorld());
+            final float radius = (float) Math.max(box.getHalfX(), Math.max(box.getHalfY(), box.getHalfZ()));
+            final boolean[] any = {false};
 
             ship.getActiveChunksSet().forEach((x, z) -> {
-                final LevelChunk levelChunk = level.getChunk(x, z);
-                for (int y = level.getMinSectionY(); y <= level.getMaxSectionY(); y++) {
-                    // If the chunk section is empty then skip it
-                    final LevelChunkSection levelChunkSection = levelChunk.getSection(y - level.getMinSectionY());
-                    if (levelChunkSection.hasOnlyAir()) {
+                final LevelChunkSection[] sections = level.getChunk(x, z).getSections();
+                for (int i = 0; i < sections.length; i++) {
+                    // Nearly all of a chunk's height is empty on a ship
+                    if (sections[i].hasOnlyAir()) {
                         continue;
                     }
-                    // TODO: Add occlusion logic here?
-
+                    final int y = minSectionY + i;
                     final RenderSection section = getRenderSection(x, y, z);
-
                     if (section == null) {
                         continue;
                     }
-
-                    collector.visit(x, y, z);
                     if (section.getPendingUpdate() != 0) {
                         vs$shipTasks.add(section);
                     }
+                    if (onlyInView) {
+                        box.moveTo(x, y, z);
+                        if (!viewport.isBoxVisibleDirect((float) (box.getX() - eye.x), (float) (box.getY() - eye.y),
+                            (float) (box.getZ() - eye.z), radius)) {
+                            continue;
+                        }
+                    }
+                    collector.visit(x, y, z);
+                    any[0] = true;
                 }
             });
 
-            shipRenderLists.put(ship, collector.createRenderLists(viewport));
+            if (any[0]) {
+                shipRenderLists.put(ship, collector.createRenderLists(viewport));
+            }
         }
 
+        if (vs$shipTasks.size() < 2) {
+            return;
+        }
         final BlockPos cameraPos = camera.blockPosition();
         vs$shipTasks.sort(Comparator.comparingDouble(
             section -> section.getSquaredDistance(cameraPos.getX() + 0.5F, cameraPos.getY() + 0.5F, cameraPos.getZ() + 0.5F)));

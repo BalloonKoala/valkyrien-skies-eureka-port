@@ -77,7 +77,7 @@ public abstract class MixinEntitySectionStorage implements OfLevel {
     void shipSections(final AABB aABB, final AbortableIterationConsumer<EntitySection<?>> abortableIterationConsumer,
         final CallbackInfo ci) {
 
-        if (level != null && !loopingShips) {
+        if (level != null && !loopingShips && VSGameUtilsKt.isShipNear(level, aABB)) {
             loopingShips = true;
             VSGameUtilsKt.getShipsIntersecting(level, aABB).forEach(ship -> {
                 final var transformedAABB = VectorConversionsMCKt.toMinecraft(

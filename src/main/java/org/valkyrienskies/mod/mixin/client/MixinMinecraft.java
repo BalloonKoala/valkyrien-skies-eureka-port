@@ -30,6 +30,7 @@ import org.valkyrienskies.mod.common.IShipObjectWorldClientProvider;
 import org.valkyrienskies.mod.common.IShipObjectWorldServerProvider;
 import org.valkyrienskies.mod.common.ValkyrienSkiesMod;
 import org.valkyrienskies.mod.common.util.EntityDragger;
+import org.valkyrienskies.mod.common.util.ShipLookup;
 import org.valkyrienskies.mod.mixinducks.client.MinecraftDuck;
 
 @Mixin(Minecraft.class)
@@ -118,6 +119,7 @@ public abstract class MixinMinecraft
         if (!pause && shipObjectWorld != null && level != null && getConnection() != null) {
             shipObjectWorld.tickNetworking(getConnection().getConnection().getRemoteAddress());
             shipObjectWorld.postTick();
+            ShipLookup.shipsMoved(true);
             EntityDragger.INSTANCE.dragEntitiesWithShips(level.entitiesForRendering(), false);
             EntityDragger.INSTANCE.updateRenderPositionsOnShips(level.entitiesForRendering());
         }

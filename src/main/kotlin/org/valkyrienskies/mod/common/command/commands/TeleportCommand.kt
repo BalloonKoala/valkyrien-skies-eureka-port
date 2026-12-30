@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component.translatable
 import org.valkyrienskies.core.api.ships.ServerShip
 import org.valkyrienskies.core.api.world.ServerShipWorld
 import org.valkyrienskies.core.internal.ShipTeleportData
+import org.valkyrienskies.mod.common.teleportShip
 import org.valkyrienskies.mod.common.command.arguments.RelativeVector3Argument
 import org.valkyrienskies.mod.common.command.arguments.ShipArgument
 import org.valkyrienskies.mod.common.command.getMessage
@@ -44,7 +45,7 @@ object TeleportCommand {
                                     newDimension = dimensionId
                                 )
                             r.forEach { ship ->
-                                vsCore.teleportShip(
+                                teleportShip(
                                     it.source.shipWorld as ServerShipWorld,
                                     ship, shipTeleportData
                                 )
@@ -81,7 +82,7 @@ object TeleportCommand {
                                         newDimension = dimensionId
                                     )
                                 r.forEach { ship ->
-                                    vsCore.teleportShip(
+                                    teleportShip(
                                         it.source.shipWorld as ServerShipWorld,
                                         ship, shipTeleportData
                                     )
@@ -124,7 +125,7 @@ object TeleportCommand {
                                             newDimension = dimensionId
                                         )
                                     r.forEach { ship ->
-                                        vsCore.teleportShip(
+                                        teleportShip(
                                             it.source.shipWorld as ServerShipWorld,
                                             ship, shipTeleportData
                                         )
@@ -173,7 +174,7 @@ object TeleportCommand {
                                                 newDimension = dimensionId
                                             )
                                         r.forEach { ship ->
-                                            vsCore.teleportShip(
+                                            teleportShip(
                                                 it.source.shipWorld as ServerShipWorld,
                                                 ship, shipTeleportData
                                             )

@@ -26,6 +26,7 @@ import org.valkyrienskies.mod.common.config.MassDatapackResolver
 import org.valkyrienskies.mod.common.config.VSGameConfig
 import org.valkyrienskies.mod.common.hooks.VSGameEvents
 import org.valkyrienskies.mod.common.util.BuoyancyHandlerAttachment
+import org.valkyrienskies.mod.common.util.ShipLookup
 import org.valkyrienskies.mod.common.util.VSServerLevel
 import java.util.function.IntFunction
 
@@ -141,6 +142,11 @@ object BlockStateInfo {
 
         val (newBlockMass, newBlockType) = get(newBlockState) ?: return
 
+        // A lamp turning on, a crop growing or a furnace lighting up is the same thing to physics as before
+        if (prevBlockMass == newBlockMass && prevBlockType == newBlockType &&
+            prevBlockState.block !is WingBlock && newBlockState.block !is WingBlock
+        ) return
+
         // region Inject wings
         if (level is ServerLevel) {
             val loadedShip = level.getLoadedShipManagingPos(x shr 4, z shr 4)
@@ -167,6 +173,8 @@ object BlockStateInfo {
             x, y, z, level.dimensionId, prevBlockType, newBlockType, prevBlockMass,
             newBlockMass
         )
+        // The ship may be bigger or smaller now
+        if (level.isChunkInShipyard(x shr 4, z shr 4)) ShipLookup.shipsMoved(level.isClientSide)
 
         fun Set<SparseVoxelPosition>.centerFromVoxelSet() : Vector3dc {
             val center = Vector3d(0.0, 0.0, 0.0)

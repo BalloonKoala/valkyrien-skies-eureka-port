@@ -1,7 +1,6 @@
 package org.valkyrienskies.mod.common.config
 
 import org.valkyrienskies.core.api.ships.ClientShip
-import org.valkyrienskies.mod.common.util.settings
 
 enum class ShipRenderer {
     VANILLA,
@@ -9,4 +8,5 @@ enum class ShipRenderer {
 }
 
 val ClientShip.shipRenderer: ShipRenderer
-    get() = settings.renderer ?: VSGameConfig.CLIENT.defaultRenderer
+    // Asked for every section of every ship every frame. Ships have no setting of their own for it yet
+    get() = VSGameConfig.CLIENT.defaultRenderer

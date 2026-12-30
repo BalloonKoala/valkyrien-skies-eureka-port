@@ -23,6 +23,7 @@ import org.joml.Vector3dc;
 import org.spongepowered.asm.mixin.Final;
 import org.valkyrienskies.core.internal.ShipTeleportData;
 import org.valkyrienskies.core.internal.ships.VsiLoadedServerShip;
+import org.valkyrienskies.mod.common.util.ShipLookup;
 import org.valkyrienskies.mod.common.util.ShipSettingsKt;
 import org.valkyrienskies.mod.common.util.VectorConversionsMCKt;
 import java.util.ArrayList;
@@ -250,6 +251,7 @@ public abstract class MixinMinecraftServer implements IShipObjectWorldServerProv
         // endregion
 
         vsPipeline.preTickGame();
+        ShipLookup.shipsMoved(false);
     }
 
     /**
@@ -288,6 +290,7 @@ public abstract class MixinMinecraftServer implements IShipObjectWorldServerProv
     )
     private void postTick(final CallbackInfo ci) {
         vsPipeline.postTickGame();
+        ShipLookup.shipsMoved(false);
         // Only drag entities after we have updated the ship positions
         for (final ServerLevel level : getAllLevels()) {
             EntityDragger.INSTANCE.dragEntitiesWithShips(level.getAllEntities(), false);
@@ -364,6 +367,7 @@ public abstract class MixinMinecraftServer implements IShipObjectWorldServerProv
             null
         );
         shipWorld.teleportShip(shipObject, shipTeleportData);
+        ShipLookup.shipsMoved(false);
     }
 
     @Unique

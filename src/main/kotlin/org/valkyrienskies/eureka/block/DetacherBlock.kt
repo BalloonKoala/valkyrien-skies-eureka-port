@@ -1,5 +1,6 @@
 package org.valkyrienskies.eureka.block
 
+import org.valkyrienskies.mod.common.teleportShip
 import org.valkyrienskies.mod.common.config.AddedFeatures
 import net.minecraft.world.level.ClipContext
 import net.minecraft.world.phys.AABB
@@ -249,7 +250,7 @@ class DetacherBlock(properties: BlockBehaviour.Properties) : DirectionalBlock(pr
             )
             val posInShip = Vector3d(grab.fromPos!!).lerp(end, pulled)
             val rotInShip = Quaterniond(grab.fromRot!!).slerp(grab.turn, pulled)
-            vsCore.teleportShip(
+            teleportShip(
                 level.shipObjectWorld as ServerShipWorld, caught,
                 vsCore.newShipTeleportData(
                     newPos = ship.shipToWorld.transformPosition(posInShip),
@@ -280,7 +281,10 @@ class DetacherBlock(properties: BlockBehaviour.Properties) : DirectionalBlock(pr
             val moved = ShipAssembler.moveBlocksFromTo(
                 level, blocks, caught, ship, min, max, Vector3i(target.x, target.y, target.z), true, grab.anchor to target, grab.rotation
             )
-            if (moved.wasSuccessful) level.shipObjectWorld.deleteShip(caught)
+            if (moved.wasSuccessful) {
+                level.shipObjectWorld.deleteShip(caught)
+                org.valkyrienskies.mod.common.util.ShipLookup.shipsMoved(false)
+            }
             val face = ship.shipToWorld.transformPosition(Vector3d(target.x + 0.5, target.y + 0.5, target.z + 0.5))
             level.playSound(null, face.x, face.y, face.z, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.0f, 0.8f)
             level.playSound(null, face.x, face.y, face.z, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.0f, 0.7f)
@@ -299,7 +303,7 @@ class DetacherBlock(properties: BlockBehaviour.Properties) : DirectionalBlock(pr
                 pushes.removeIf { push ->
                     val ship = shipWorld.loadedShips.getById(push.shipId) ?: return@removeIf ++push.waited > PUSH_WAIT_TICKS
                     val transform = ship.transform
-                    vsCore.teleportShip(
+                    teleportShip(
                         shipWorld as ServerShipWorld, ship,
                         vsCore.newShipTeleportData(
                             newPos = Vector3d(transform.positionInWorld),

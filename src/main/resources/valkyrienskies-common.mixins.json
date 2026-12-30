@@ -34,7 +34,8 @@
     "feature.ai.node_evaluator.MixinPathNavigation",
     "feature.ai.node_evaluator.PathNavigationRegionAccessor",
     "feature.ai.node_evaluator.SwimNodeEvaluatorMixin",
-    "feature.ai.node_evaluator.WalkNodeEvaluatorMixin",
+    "feature.ai.node_evaluator.MixinGroundPathNavigation",
+    "feature.ai.node_evaluator.MixinPathNavigationRegion",
     "feature.ai.path_retargeting.MixinAirAndWaterRandomPos",
     "feature.ai.path_retargeting.MixinDefaultRandomPos",
     "feature.ai.path_retargeting.MixinLandRandomPos",
@@ -132,7 +133,7 @@
   "client": [
     "accessors.client.render.LevelRendererAccessor",
     "accessors.client.render.OverlayVertexConsumerAccessor",
-    "accessors.client.render.ViewAreaAccessor",
+    "accessors.client.render.FrustumAccessor",
     "accessors.client.world.ClientChunkCacheStorageAccessor",
     "client.MixinCamera",
     "client.MixinMinecraft",

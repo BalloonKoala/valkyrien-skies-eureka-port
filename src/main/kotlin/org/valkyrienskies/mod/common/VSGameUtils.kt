@@ -36,6 +36,8 @@ import org.valkyrienskies.core.api.world.LevelYRange
 import org.valkyrienskies.core.api.world.connectivity.ConnectionStatus
 import org.valkyrienskies.core.api.world.properties.DimensionId
 import org.valkyrienskies.core.internal.world.VsiPlayer
+import org.valkyrienskies.core.api.world.ServerShipWorld
+import org.valkyrienskies.core.internal.ShipTeleportData
 import org.valkyrienskies.core.internal.world.VsiServerShipWorld
 import org.valkyrienskies.core.internal.world.VsiShipWorld
 import org.valkyrienskies.core.internal.world.chunks.VsiTerrainUpdate
@@ -46,6 +48,8 @@ import org.valkyrienskies.mod.common.entity.ShipMountedToDataProvider
 import org.valkyrienskies.mod.common.util.DimensionIdProvider
 import org.valkyrienskies.mod.common.util.EntityDragger.serversidePosition
 import org.valkyrienskies.mod.common.util.MinecraftPlayer
+import org.valkyrienskies.mod.common.util.ShipLookup
+import org.valkyrienskies.mod.common.util.ShipLookupProvider
 import org.valkyrienskies.mod.common.util.set
 import org.valkyrienskies.mod.common.util.toJOML
 import org.valkyrienskies.mod.common.util.toJOMLD
@@ -219,8 +223,8 @@ fun Level.transformFromWorldToNearbyShipsAndWorld(aabb: AABB, cb: Consumer<AABB>
  * Not sure if this is actually useful, but our MixinEntity for water-flowing on ships seems to need it.
  */
 fun Level.transformFromWorldToNearbyShips(aabb: AABB, cb: Consumer<AABB>) {
+    if (!isShipNear(aabb)) return
     val tmpAABB = AABBd()
-    //cb.accept(aabb)
     getShipsIntersecting(aabb).forEach { ship ->
         cb.accept(tmpAABB.set(aabb).transform(ship.worldToShip).toMinecraft())
     }
@@ -244,8 +248,8 @@ inline fun Level.transformToNearbyShipsAndWorld(
     x: Double, y: Double, z: Double, aabbRadius: Double, cb: (Double, Double, Double) -> Unit
 ) {
     // Most worlds have no ship anywhere, nothing to look for then
-    if (shipObjectWorld.allShips.isEmpty()) return
     val currentShip = getShipManagingPos(x, y, z)
+    if (currentShip == null && !isShipNear(x, y, z, aabbRadius)) return
     val aabb = AABBd(x, y, z, x, y, z).expand(aabbRadius)
 
     val posInWorld = Vector3d(x, y, z)
@@ -257,7 +261,7 @@ inline fun Level.transformToNearbyShipsAndWorld(
         cb(posInWorld.x(), posInWorld.y(), posInWorld.z())
     }
 
-    for (nearbyShip in shipObjectWorld.allShips.getIntersecting(aabb, this!!.dimensionId)) {
+    for (nearbyShip in getShipsIntersecting(aabb)) {
         if (nearbyShip == currentShip) continue
         val posInShip = nearbyShip.worldToShip.transformPosition(posInWorld, temp0)
         cb(posInShip.x(), posInShip.y(), posInShip.z())
@@ -265,13 +269,15 @@ inline fun Level.transformToNearbyShipsAndWorld(
 }
 
 // Level
+// The shipyard starts 12,288,000 blocks south. Nearly every question is about somewhere in the world, those get their
+// answer without asking core, which looks the dimension up by its name first.
+private const val SHIPYARD_START_CHUNK_Z = 768_000
+
 fun Level.isChunkInShipyard(chunkX: Int, chunkZ: Int) =
-    true
-        && shipObjectWorld.isChunkInShipyard(chunkX, chunkZ, dimensionId)
+    chunkZ >= SHIPYARD_START_CHUNK_Z && shipObjectWorld.isChunkInShipyard(chunkX, chunkZ, dimensionId)
 
 fun Level.isBlockInShipyard(blockX: Int, blockY: Int, blockZ: Int) =
-    
-        shipObjectWorld.isBlockInShipyard(blockX, blockY, blockZ, dimensionId)
+    (blockZ shr 4) >= SHIPYARD_START_CHUNK_Z && shipObjectWorld.isBlockInShipyard(blockX, blockY, blockZ, dimensionId)
 
 fun Level.isBlockInShipyard(pos: BlockPos) = isBlockInShipyard(pos.x, pos.y, pos.z)
 
@@ -476,10 +482,18 @@ fun Ship.toWorldCoordinates(x: Double, y: Double, z: Double, dest: Vector3d = Ve
 fun LevelChunkSection.toDenseVoxelUpdate(chunkPos: Vector3ic): VsiTerrainUpdate {
     val update = vsCore.newDenseTerrainUpdateBuilder(chunkPos.x(), chunkPos.y(), chunkPos.z())
     val info = BlockStateInfo.cache
+    // Blocks next to each other are mostly the same, a ship flying fast needs thousands of these sections
+    var lastState: BlockState? = null
+    var lastType = vsCore.blockTypes.air
     for (x in 0..15) {
         for (y in 0..15) {
             for (z in 0..15) {
-                update.addBlock(x, y, z, info.get(getBlockState(x, y, z))?.second ?: vsCore.blockTypes.air)
+                val state = getBlockState(x, y, z)
+                if (state !== lastState) {
+                    lastState = state
+                    lastType = info.get(state)?.second ?: vsCore.blockTypes.air
+                }
+                update.addBlock(x, y, z, lastType)
             }
         }
     }
@@ -496,8 +510,24 @@ fun Level?.getWorldCoordinates(blockPos: BlockPos, pos: Vector3d): Vector3d {
     return this.getLoadedShipManagingPos(blockPos)?.transform?.shipToWorld?.transformPosition(pos) ?: pos
 }
 
-fun Level.getShipsIntersecting(aabb: AABB): Iterable<Ship> = getShipsIntersecting(aabb.toJOML())
-fun Level.getShipsIntersecting(aabb: AABBdc): Iterable<Ship> = allShips.getIntersecting(aabb, dimensionId)
+fun Level.getShipsIntersecting(aabb: AABB): Iterable<Ship> =
+    if (isShipNear(aabb)) getShipsIntersecting(aabb.toJOML()) else emptyList()
+fun Level.getShipsIntersecting(aabb: AABBdc): Iterable<Ship> = shipLookup.intersecting(aabb)
+
+/** Teleports a ship and lets [ShipLookup] know it's somewhere else now. */
+fun teleportShip(shipWorld: ServerShipWorld, ship: ServerShip, data: ShipTeleportData) {
+    vsCore.teleportShip(shipWorld, ship, data)
+    ShipLookup.shipsMoved(false)
+}
+
+val Level.shipLookup: ShipLookup get() = (this as ShipLookupProvider).shipLookup
+
+/** False when certainly no ship is within [radius] of this spot. Costs next to nothing, unlike getting the ships. */
+fun Level.isShipNear(x: Double, y: Double, z: Double, radius: Double): Boolean =
+    shipLookup.isNear(x - radius, y - radius, z - radius, x + radius, y + radius, z + radius)
+
+/** False when certainly no ship touches this box. */
+fun Level.isShipNear(box: AABB): Boolean = shipLookup.isNear(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ)
 fun Level?.transformAabbToWorld(aabb: AABB): AABB {
     // Every entity search comes through here, only boxes that start on a ship change
     if (this == null || !isBlockInShipyard(aabb.minX.toInt(), aabb.minY.toInt(), aabb.minZ.toInt())) return aabb

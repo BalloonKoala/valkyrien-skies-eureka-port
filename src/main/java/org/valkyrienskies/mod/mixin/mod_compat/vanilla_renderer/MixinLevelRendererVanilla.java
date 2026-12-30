@@ -3,12 +3,10 @@ package org.valkyrienskies.mod.mixin.mod_compat.vanilla_renderer;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DynamicGpuData;
@@ -19,9 +17,9 @@ import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -30,7 +28,7 @@ import org.joml.Matrix4dc;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3d;
-import org.joml.primitives.AABBd;
+import org.joml.primitives.AABBdc;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -40,12 +38,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.valkyrienskies.core.api.ships.ClientShip;
 import org.valkyrienskies.mod.client.render.ShipRenderProblems;
+import org.valkyrienskies.mod.client.render.ShipSectionBox;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
 import org.valkyrienskies.mod.common.config.ShipRenderer;
 import org.valkyrienskies.mod.common.config.ShipRendererKt;
-import org.valkyrienskies.mod.common.util.VectorConversionsMCKt;
-import org.valkyrienskies.mod.mixin.accessors.client.render.ViewAreaAccessor;
+import org.valkyrienskies.mod.mixin.accessors.client.render.FrustumAccessor;
 import org.valkyrienskies.mod.mixinducks.client.render.ChunkSectionsToRenderDuck;
+import org.valkyrienskies.mod.mixinducks.client.render.IVSViewAreaMethods;
 import org.valkyrienskies.mod.mixinducks.client.render.LevelRendererVanillaDuck;
 import org.valkyrienskies.mod.mixinducks.mod_compat.vanilla_renderer.LevelRendererDuck;
 
@@ -63,12 +62,21 @@ public abstract class MixinLevelRendererVanilla implements LevelRendererDuck, Le
     private SectionOcclusionGraph sectionOcclusionGraph;
 
     /**
-     * Which ship each visible ship section belongs to. Those sections sit at the front of visibleSections, so the
-     * translucent pass, which walks the list backwards, draws them after the world like it always has.
+     * The ships in view, and where the sections of each end. Ship sections sit at the front of visibleSections, one ship
+     * after the other, so the translucent pass, which walks the list backwards, draws them after the world like it
+     * always has.
      */
     @Unique
-    private final Reference2ObjectOpenHashMap<SectionRenderDispatcher.RenderSection, ClientShip> vs$shipSections =
-        new Reference2ObjectOpenHashMap<>();
+    private final List<ClientShip> vs$shipsInView = new ArrayList<>();
+    @Unique
+    private final IntArrayList vs$shipEnds = new IntArrayList();
+    // Kept around instead of made anew every frame
+    @Unique
+    private final ObjectArrayList<SectionRenderDispatcher.RenderSection> vs$foundSections = new ObjectArrayList<>();
+    @Unique
+    private final ObjectArrayList<SectionRenderDispatcher.RenderSection> vs$allSections = new ObjectArrayList<>();
+    @Unique
+    private final ShipSectionBox vs$sectionBox = new ShipSectionBox();
     @Unique
     private int vs$shipSectionCount = 0;
     @Unique
@@ -110,58 +118,61 @@ public abstract class MixinLevelRendererVanilla implements LevelRendererDuck, Le
             visibleSections.removeElements(0, vs$shipSectionCount);
             vs$shipSectionCount = 0;
         }
-        vs$shipSections.clear();
+        vs$shipsInView.clear();
+        vs$shipEnds.clear();
 
         final ClientLevel level = Minecraft.getInstance().level;
         if (viewArea == null || level == null) {
             return;
         }
-        final BlockPos.MutableBlockPos tempPos = new BlockPos.MutableBlockPos();
-        final ViewAreaAccessor chunkStorageAccessor = (ViewAreaAccessor) viewArea;
-        final ObjectArrayList<SectionRenderDispatcher.RenderSection> found = new ObjectArrayList<>();
+        final IVSViewAreaMethods shipSections = (IVSViewAreaMethods) viewArea;
+        final FrustumAccessor view = (FrustumAccessor) frustum;
+        final ObjectArrayList<SectionRenderDispatcher.RenderSection> found = vs$foundSections;
+        final ShipSectionBox box = vs$sectionBox;
+        final int minSectionY = level.getMinSectionY();
 
-        for (final ClientShip shipObject : VSGameUtilsKt.getShipObjectWorld(level).getLoadedShips()) {
-            if (ShipRendererKt.getShipRenderer(shipObject) != ShipRenderer.VANILLA) {
+        for (final ClientShip ship : VSGameUtilsKt.getShipObjectWorld(level).getLoadedShips()) {
+            if (ShipRendererKt.getShipRenderer(ship) != ShipRenderer.VANILLA) {
                 continue;
             }
 
             // Don't bother rendering the ship if its AABB isn't visible to the frustum
-            if (!frustum.isVisible(VectorConversionsMCKt.toMinecraft(shipObject.getRenderAABB()))) {
+            final AABBdc shipBox = ship.getRenderAABB();
+            if (view.callCubeInFrustum(shipBox.minX(), shipBox.minY(), shipBox.minZ(),
+                shipBox.maxX(), shipBox.maxY(), shipBox.maxZ()) >= 0) {
                 continue;
             }
 
-            shipObject.getActiveChunksSet().forEach((x, z) -> {
-                final LevelChunk levelChunk = level.getChunk(x, z);
-                for (int y = level.getMinSectionY(); y <= level.getMaxSectionY(); y++) {
-                    tempPos.set(x << 4, y << 4, z << 4);
-                    final SectionRenderDispatcher.RenderSection renderChunk =
-                        chunkStorageAccessor.callGetRenderSectionAt(tempPos);
-                    if (renderChunk == null || vs$shipSections.containsKey(renderChunk)) {
+            box.startShip(ship.getRenderTransform().getShipToWorld());
+            final int before = found.size();
+            ship.getActiveChunksSet().forEach((x, z) -> {
+                final LevelChunkSection[] sections = level.getChunk(x, z).getSections();
+                for (int i = 0; i < sections.length; i++) {
+                    // Nearly all of a chunk's height is empty on a ship
+                    if (sections[i].hasOnlyAir()) {
                         continue;
                     }
-                    // If the chunk section is empty then skip it
-                    final LevelChunkSection levelChunkSection = levelChunk.getSection(y - level.getMinSectionY());
-                    if (levelChunkSection.hasOnlyAir()) {
+                    final int y = minSectionY + i;
+                    box.moveTo(x, y, z);
+                    if (view.callCubeInFrustum(box.getX() - box.getHalfX(), box.getY() - box.getHalfY(),
+                        box.getZ() - box.getHalfZ(), box.getX() + box.getHalfX(), box.getY() + box.getHalfY(),
+                        box.getZ() + box.getHalfZ()) >= 0) {
                         continue;
                     }
-
-                    // If the chunk isn't in the frustum then skip it
-                    final AABBd b2 = new AABBd((x << 4) - 6e-1, (y << 4) - 6e-1, (z << 4) - 6e-1,
-                        (x << 4) + 15.6, (y << 4) + 15.6, (z << 4) + 15.6)
-                        .transform(shipObject.getRenderTransform().getShipToWorld());
-
-                    if (!frustum.isVisible(VectorConversionsMCKt.toMinecraft(b2))) {
-                        continue;
-                    }
-
-                    vs$shipSections.put(renderChunk, shipObject);
-                    found.add(renderChunk);
+                    found.add(shipSections.vs$shipSection(SectionPos.asLong(x, y, z)));
                 }
             });
+            if (found.size() > before) {
+                vs$shipsInView.add(ship);
+                vs$shipEnds.add(found.size());
+            }
         }
 
-        visibleSections.addAll(0, found);
-        vs$shipSectionCount = found.size();
+        if (!found.isEmpty()) {
+            visibleSections.addAll(0, found);
+            vs$shipSectionCount = found.size();
+            found.clear();
+        }
     }
 
     /**
@@ -179,46 +190,41 @@ public abstract class MixinLevelRendererVanilla implements LevelRendererDuck, Le
         // this frame instead of crashing.
         if (vs$shipSectionCount > visibleSections.size()) {
             vs$shipSectionCount = 0;
-            vs$shipSections.clear();
             return original.call(modelView, respectTranslucentOrder);
         }
 
-        final ObjectArrayList<SectionRenderDispatcher.RenderSection> allSections = new ObjectArrayList<>(visibleSections);
-        final Map<ClientShip, List<SectionRenderDispatcher.RenderSection>> sectionsByShip = new LinkedHashMap<>();
-        for (int i = 0; i < vs$shipSectionCount; i++) {
-            final SectionRenderDispatcher.RenderSection section = allSections.get(i);
-            final ClientShip ship = vs$shipSections.get(section);
-            if (ship != null) sectionsByShip.computeIfAbsent(ship, s -> new ArrayList<>()).add(section);
-        }
-
+        final ObjectArrayList<SectionRenderDispatcher.RenderSection> allSections = vs$allSections;
+        allSections.addAll(visibleSections);
         visibleSections.removeElements(0, vs$shipSectionCount);
         final ChunkSectionsToRender world;
+        final List<ChunkSectionsToRender> ships = new ArrayList<>(vs$shipsInView.size());
         try {
             world = original.call(modelView, respectTranslucentOrder);
+            try {
+                int from = 0;
+                for (int i = 0; i < vs$shipsInView.size(); i++) {
+                    final int to = vs$shipEnds.getInt(i);
+                    visibleSections.clear();
+                    for (int j = from; j < to; j++) {
+                        visibleSections.add(allSections.get(j));
+                    }
+                    from = to;
+                    vs$drawingShip = vs$shipsInView.get(i);
+                    // Ships go through the same path as the world. The section data of multi draw and of separate draws
+                    // share one storage, and writing the other kind closes it, along with the world's section data.
+                    ships.add(original.call(vs$beginShip(vs$drawingShip, modelView), respectTranslucentOrder));
+                }
+            } catch (final RuntimeException e) {
+                // Leave the ships out of this frame rather than take the whole game down
+                ShipRenderProblems.report("Couldn't prepare ship terrain", e);
+                ships.clear();
+            }
         } finally {
             // Put the list back the way it was, even if something went wrong
-            visibleSections.clear();
-            visibleSections.addAll(allSections);
-        }
-
-        final List<ChunkSectionsToRender> ships = new ArrayList<>();
-        try {
-            sectionsByShip.forEach((ship, sections) -> {
-                visibleSections.clear();
-                visibleSections.addAll(sections);
-                vs$drawingShip = ship;
-                // Ships go through the same path as the world. The section data of multi draw and of separate draws
-                // share one storage, and writing the other kind closes it, along with the world's section data.
-                ships.add(original.call(vs$beginShip(ship, modelView), respectTranslucentOrder));
-            });
-        } catch (final RuntimeException e) {
-            // Leave the ships out of this frame rather than take the whole game down
-            ShipRenderProblems.report("Couldn't prepare ship terrain", e);
-            ships.clear();
-        } finally {
             vs$drawingShip = null;
             visibleSections.clear();
             visibleSections.addAll(allSections);
+            allSections.clear();
         }
         ((ChunkSectionsToRenderDuck) world).vs$setShipRenders(ships);
         return world;

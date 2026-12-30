@@ -172,7 +172,8 @@ object DevConfigTest {
 
             val from = System.getenv("VS_TEST_CONFIG_FROM") ?: "blocks"
             val sections = listOf("blocks", "cannons", "detacher", "helm", "movement", "world", "file")
-            fun runs(section: String) = sections.indexOf(section) >= sections.indexOf(from)
+            val to = System.getenv("VS_TEST_CONFIG_TO") ?: "file"
+            fun runs(section: String) = sections.indexOf(section) in sections.indexOf(from)..sections.indexOf(to)
             if (runs("blocks")) blocks(context, server)
             if (runs("cannons")) cannons(context, server)
             if (runs("detacher")) detacher(context, server)
@@ -916,7 +917,7 @@ object DevConfigTest {
             val key = here.pack()
             val holder = map.callGetVisibleChunkIfPresent(key)
             val full = holder?.fullChunkFuture?.getNow(net.minecraft.server.level.ChunkHolder.UNLOADED_LEVEL_CHUNK)?.isSuccess
-            val known = field<Map<*, *>>(level, "vs\$knownChunks").size
+            val known = field<it.unimi.dsi.fastutil.longs.LongOpenHashSet>(level, "vs\$knownChunks").size
             log("config terrain switch=${AddedFeatures.terrainOnlyNearShips} visible=${map.visibleChunkMap.size} holder=${holder != null} full=$full known=$known")
         }
         check("world.physicsTerrainOnlyNearShips=false", known(), "physics has the ground under the player, far from ships: ${known()}")

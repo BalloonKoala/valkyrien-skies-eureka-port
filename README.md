@@ -4,14 +4,14 @@
 
 ### Build a ship. Make it fly. Bring your friends.
 
-Valkyrien Skies 2 and Eureka Ships, combined into **one Fabric mod for Minecraft 26.3**,<br>
+Valkyrien Skies 2 and Eureka Ships, combined into **one Fabric mod for Minecraft 26.4.1 and 26.3**,<br>
 with cannons that aim anywhere, wireless buttons, a 3D wiring screen, a preview before you assemble<br>
 and a lot of fixes on top.
 
-[![Download](https://img.shields.io/badge/Download-Minecraft_26.3-2ea44f?style=for-the-badge&logo=github)](https://github.com/BalloonKoala/valkyrien-skies-eureka-port/releases/latest)
+[![Download](https://img.shields.io/badge/Download-Minecraft_26.4.1_%7C_26.3-2ea44f?style=for-the-badge&logo=github)](https://github.com/BalloonKoala/valkyrien-skies-eureka-port/releases/latest)
 [![Discord](https://img.shields.io/badge/Discord-Join_us-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/nbZ9nH3aBb)
 
-![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-62B47A)
+![Minecraft 26.4.1 and 26.3](https://img.shields.io/badge/Minecraft-26.4.1_%7C_26.3-62B47A)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-DBD0B4)
 ![Java 25](https://img.shields.io/badge/Java-25-E76F00)
 ![License](https://img.shields.io/badge/License-LGPL--3.0-blue)
@@ -27,10 +27,19 @@ and a lot of fixes on top.
 
 ## 📥 Download and install
 
-1. Install the latest **[Fabric Loader](https://fabricmc.net/use/installer/)** for Minecraft **26.3**.
-2. Download **[Fabric API](https://modrinth.com/mod/fabric-api)** `0.165.0+26.3`.
-3. Download the mod from **[Releases](https://github.com/BalloonKoala/valkyrien-skies-eureka-port/releases/latest)**. It's the `.jar` file under *Assets*.
+Every release has two files under *Assets*. Pick the one for your Minecraft version:
+
+| Minecraft | File to download | Fabric API |
+|---|---|---|
+| **26.4.1** | the `.jar` ending in `mc26.4.1.jar` | `0.170.1+26.4.1` |
+| **26.3** | the `.jar` ending in `mc26.3.jar` | `0.165.0+26.3` |
+
+1. Install the latest **[Fabric Loader](https://fabricmc.net/use/installer/)** for your Minecraft version.
+2. Download **[Fabric API](https://modrinth.com/mod/fabric-api)** for it, see the table.
+3. Download the mod from **[Releases](https://github.com/BalloonKoala/valkyrien-skies-eureka-port/releases/latest)**.
 4. Put both jars in your `mods` folder and start the game with **Java 25**.
+
+Both files have the same features.
 
 > [!NOTE]
 > **The server and every player need it.**
@@ -58,6 +67,18 @@ Nothing on deck glitches anymore. Tested on a 36 m/s ship with 120 ms of ping:
 - Cows stay in their pens
 - Mobs with no AI ride the ship instead of being left behind in the air
 - Players with lag no longer shove things around from a spot they aren't really standing in
+
+### ⚡ Lighter on the server
+In a world with 21 ships and about 200 mobs and other entities, compared with update 8 on the same computer:
+
+| | Update 8 | Now |
+|---|---|---|
+| Server work per tick | about 12.6 ms | about 8.3 ms |
+| Memory the server goes through | about 187 MB/s | about 85 MB/s |
+
+- Mobs can find their way to a spot on a ship's deck. Before, they never found a path there
+- Everyone on a huge ship gets the positions of everyone else on it, also from one end to the other
+- Getting off the helm of a fast ship puts you on the deck right by the seat, not a few blocks away or overboard
 
 ### ☸️ A proper captain's wheel
 You stand on the deck with both hands on the wheel, not floating above it, and your mouse is no longer reversed while steering. Crouch and right click opens the helm even with something in your hands. Let go of left or right and the ship stops turning.
@@ -376,17 +397,26 @@ Any balloon plus any dye. This one is shapeless too.
 
 ## 🧩 Compatible mods
 
-**Played through and tested on 26.3:**
+**Played through and tested:**
 
-| Mod | Version | Notes |
+| Mod | On 26.4.1 | On 26.3 | Notes |
+|---|---|---|---|
+| Sodium | 0.9.4 | 0.9.3-beta.1 | Full test with ships, wiring and cannons. Sodium for 26.3 is still a beta. |
+| Sodium with Sodium Extra and Reese's Sodium Options | Not tested | 0.9.2, 0.9.4 and 2.2.5 | Tested together: ships and everything on them draw. |
+| Entity Culling | 1.12.3 | 1.11.3 | Helm wheels, cannons, chests and signs on ships draw, they disappeared with it before update 5. |
+| JEI | 32.5.0.18 beta | 31.17.0.108 | Shows all the items and recipes from this mod. On 26.4.1 JEI also needs the mod [MezzConfig](https://modrinth.com/mod/mezzconfig) (tested with 0.7.6). |
+| Just Enough Resources | 1.11.0.68 alpha | 1.11.0.58 | Works, but its villager tab is empty. That's a JER issue, not one with this mod. |
+
+**Built-in support, loads without errors, not fully played through:**
+
+| Mod | On 26.4.1 | On 26.3 |
 |---|---|---|
-| Sodium | 0.9.3-beta.1 | Full test with ships, wiring and cannons. Sodium for 26.3 is still a beta. |
-| Sodium 0.9.2, Sodium Extra 0.9.4, Reese's Sodium Options 2.2.5 | | Tested together: ships and everything on them draw. |
-| Entity Culling | 1.11.3 | Helm wheels, cannons, chests and signs on ships draw, they disappeared with it before update 5. |
-| JEI | 31.17.0.108 | Shows all the items and recipes from this mod. |
-| Just Enough Resources | 1.11.0.58 | Works, but its villager tab is empty on 26.3. That's a JER issue. |
-
-**Built-in support, loads without errors, not fully played through:** Iris 1.11.7, CC: Tweaked 1.120.3, Entity Model Features 3.3.12, Entity Texture Features 7.2.6, Sound Physics Remastered 1.5.2, Echo Chest 26.3.0.
+| Iris | 1.12.5 | 1.11.7 |
+| CC: Tweaked | 1.123.0 beta | 1.120.3 |
+| Entity Model Features | 3.3.16 | 3.3.12 |
+| Entity Texture Features | 7.2.10 | 7.2.6 |
+| Sound Physics Remastered | 1.5.5 beta | 1.5.2 |
+| Echo Chest | 26.4.1 | 26.3.0 |
 
 **Not supported:** Create, Flywheel and Hex Casting support isn't included, and the BlueMap integration is turned off.
 
@@ -424,7 +454,7 @@ All the credit for the incredible mods this is built on goes to the people who m
 
 ## 🔧 Building from source
 
-You need JDK 25, Gradle 9.8 and the VS Core bundle described in [libs/README.md](libs/README.md). The source here builds exactly the jar on the Releases page.
+You need JDK 25, Gradle 9.8 and the VS Core bundle described in [libs/README.md](libs/README.md). The [`main`](https://github.com/BalloonKoala/valkyrien-skies-eureka-port/tree/main) branch is the Minecraft 26.4.1 version and [`mc26.3`](https://github.com/BalloonKoala/valkyrien-skies-eureka-port/tree/mc26.3) is the 26.3 version. Each builds exactly its jar on the Releases page.
 
 ```
 gradle build -x test

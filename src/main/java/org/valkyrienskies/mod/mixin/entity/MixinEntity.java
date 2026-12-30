@@ -43,7 +43,6 @@ import org.valkyrienskies.core.api.ships.ClientShip;
 import org.valkyrienskies.core.api.ships.LoadedShip;
 import org.valkyrienskies.core.api.ships.Ship;
 import org.valkyrienskies.core.api.ships.properties.ShipTransform;
-import org.valkyrienskies.core.api.world.ShipWorld;
 import org.valkyrienskies.mod.api.ValkyrienSkies;
 import org.valkyrienskies.mod.common.entity.ShipMountedToData;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
@@ -80,45 +79,49 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
         method = "baseTick", at = @At("HEAD")
     )
     private void onBaseTick(CallbackInfo ci) {
-        if (this.level != null) {
-            if (!this.isRemoved()) {
-                Entity entity = (Entity) (Object) this;
-                Vec3 relativePosition = Vec3.ZERO;
-                if (this.getDraggingInformation().isEntityBeingDraggedByAShip()) {
-                    relativePosition = EntityDragger.INSTANCE.serversidePosition(entity);
-                } else if (VSGameUtilsKt.getShipMountedTo(entity) != null) {
-                    relativePosition = VectorConversionsMCKt.toMinecraft(VSGameUtilsKt.getShipMountedToData(entity, null).getMountPosInShip().add(0.0, (double) entity.getEyeHeight(entity.getPose()), 0.0, new Vector3d()));
-                }
-                boolean isInSealedArea = false;
-
-                if (!isInSealedArea) {
-                    if (relativePosition != Vec3.ZERO && VSGameUtilsKt.isBlockInShipyard(level, BlockPos.containing(relativePosition))) {
-                        if (BlockPos.containing(relativePosition).equals(vs$lastCheckedSealedPos)) {
-                            isInSealedArea = vs$isInSealedArea();
-                        } else {
-                            isInSealedArea = VSGameUtilsKt.isPositionSealed(level,
-                                BlockPos.containing(relativePosition));
-                            vs$lastCheckedSealedPos = BlockPos.containing(relativePosition);
-                        }
-                    } else {
-                        if (!VSGameUtilsKt.isBlockInShipyard(level, BlockPos.containing(relativePosition))) {
-                            // find overlapping ships
-                            ShipWorld shipWorld = VSGameUtilsKt.getShipObjectWorld(level);
-                            for (Ship ship : shipWorld.getAllShips().getIntersecting(VectorConversionsMCKt.toJOML(entity.getBoundingBox().inflate(1.0)), VSGameUtilsKt.getDimensionId(level))) {
-                                relativePosition = VectorConversionsMCKt.toMinecraft(ship.getWorldToShip().transformPosition(VectorConversionsMCKt.toJOML(entity.position()), new Vector3d()));
-                                if (VSGameUtilsKt.isPositionSealed(level, BlockPos.containing(relativePosition))) {
-                                    vs$lastCheckedSealedPos = BlockPos.containing(relativePosition);
-                                    isInSealedArea = true;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                vs$setInSealedArea(isInSealedArea && ValkyrienSkies.isConnectivityEnabled(level.isClientSide()));
+        if (this.level == null || this.isRemoved()) {
+            return;
+        }
+        // Whether air is sealed off is only known with connectivity on
+        if (!ValkyrienSkies.isConnectivityEnabled(level.isClientSide())) {
+            vs$isInSealedArea = false;
+            return;
+        }
+        final Entity entity = (Entity) (Object) this;
+        BlockPos posOnShip = null;
+        if (this.getDraggingInformation().isEntityBeingDraggedByAShip()) {
+            posOnShip = BlockPos.containing(EntityDragger.INSTANCE.serversidePosition(entity));
+        } else {
+            final ShipMountedToData mountedTo = VSGameUtilsKt.getShipMountedToData(entity, null);
+            if (mountedTo != null) {
+                final Vector3dc mountPos = mountedTo.getMountPosInShip();
+                posOnShip = BlockPos.containing(mountPos.x(), mountPos.y() + entity.getEyeHeight(entity.getPose()), mountPos.z());
             }
         }
+
+        if (posOnShip != null && VSGameUtilsKt.isBlockInShipyard(level, posOnShip)) {
+            if (!posOnShip.equals(vs$lastCheckedSealedPos)) {
+                vs$isInSealedArea = VSGameUtilsKt.isPositionSealed(level, posOnShip);
+                vs$lastCheckedSealedPos = posOnShip;
+            }
+            return;
+        }
+
+        // Not on a ship, but maybe inside of one
+        boolean isInSealedArea = false;
+        final AABB around = entity.getBoundingBox().inflate(1.0);
+        if (VSGameUtilsKt.isShipNear(level, around)) {
+            for (final Ship ship : VSGameUtilsKt.getShipsIntersecting(level, around)) {
+                final Vector3d inShip = ship.getWorldToShip().transformPosition(toJOML(entity.position()), new Vector3d());
+                final BlockPos posInShip = BlockPos.containing(inShip.x, inShip.y, inShip.z);
+                if (VSGameUtilsKt.isPositionSealed(level, posInShip)) {
+                    vs$lastCheckedSealedPos = posInShip;
+                    isInSealedArea = true;
+                    break;
+                }
+            }
+        }
+        vs$isInSealedArea = isInSealedArea;
     }
 
     @WrapMethod(
@@ -162,6 +165,9 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
     )
     private void afterCheckInside(final List<?> movements,
         final InsideBlockEffectApplier.StepBasedCollector collector, final CallbackInfo ci) {
+        if (!VSGameUtilsKt.isShipNear(level, getBoundingBox())) {
+            return;
+        }
         final AABBd boundingBox = toJOML(getBoundingBox());
         final AABBd temp = new AABBd();
         for (final Ship ship : VSGameUtilsKt.getShipsIntersecting(level, boundingBox)) {
@@ -437,5 +443,7 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
         if(ship == null) return;
         draggingInformation.setLastShipStoodOn(ship.getId());
         draggingInformation.setShouldImpulseMovement(false);
+        // Only updated once a tick, someone who just got off their seat would be left behind for that long
+        draggingInformation.setMountedToEntity(((Entity) (Object) this).getVehicle() != null);
     }
 }

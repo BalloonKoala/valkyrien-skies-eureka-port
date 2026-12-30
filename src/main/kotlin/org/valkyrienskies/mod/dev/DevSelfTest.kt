@@ -190,7 +190,7 @@ object DevSelfTest {
             }
         }
         if ((System.getenv("VS_TEST_STANCE") != null || System.getenv("VS_TEST_DECK") != null || System.getenv("VS_TEST_FEATURES") != null ||
-                System.getenv("VS_TEST_THROTTLE") != null) && t > 110) return
+                System.getenv("VS_TEST_THROTTLE") != null || System.getenv("VS_TEST_GETOFF") != null) && t > 110) return
         when (t) {
             40 -> {
                 val testSpeed = (System.getenv("VS_TEST_SPEED") ?: "12").toDouble()
@@ -255,7 +255,9 @@ object DevSelfTest {
                     if (i == 0) {
                         p.teleportTo(level, deck.x(), y + 1.1, deck.z() + 4.0 + motionFar, setOf(), 180f, 12f, true)
                     } else {
-                        p.teleportTo(level, deck.x() + i, y + 1.1, deck.z() - 5.0 + motionFar, setOf(), 0f, 12f, true)
+                        // VS_TEST_APART=100 puts the second player that far down the ship
+                        val apart = (System.getenv("VS_TEST_APART") ?: "0").toDouble()
+                        p.teleportTo(level, deck.x() + i, y + 1.1, deck.z() - 5.0 + motionFar + apart, setOf(), 0f, 12f, true)
                     }
                 }
             }
@@ -478,7 +480,7 @@ object DevSelfTest {
     fun watchWiring(server: MinecraftServer) {
         val rig = watched ?: return
         val level = server.overworld()
-        val on = level.getBlockState(rig.lampButton).getValue(BlockStateProperties.POWERED)
+        val on = level.getBlockState(rig.lampButton).getValueOrElse(BlockStateProperties.POWERED, false) == true
         if (on) {
             if (lampRun == 0) log("wiring lamp button on, lamp lit=${level.getBlockState(rig.lamp).getValue(BlockStateProperties.LIT)}")
             lampRun++

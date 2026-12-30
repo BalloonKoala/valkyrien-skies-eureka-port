@@ -1,7 +1,6 @@
 package org.valkyrienskies.mod.common.util
 
 import net.minecraft.client.multiplayer.ClientLevel
-import net.minecraft.core.SectionPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.util.Mth
 import net.minecraft.world.entity.Entity
@@ -12,48 +11,23 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.world.phys.shapes.VoxelShape
 import org.joml.primitives.AABBd
 import org.joml.primitives.AABBdc
-import org.joml.primitives.AABBi
 import org.valkyrienskies.core.api.ships.Ship
 import org.valkyrienskies.core.internal.collision.VsiConvexPolygonc
 import org.valkyrienskies.core.util.extend
-import org.valkyrienskies.core.util.toAABBd
-import org.valkyrienskies.mod.common.allShips
 import org.valkyrienskies.mod.common.dimensionId
 import org.valkyrienskies.mod.common.getLoadedShipManagingPos
+import org.valkyrienskies.mod.common.shipLookup
 import org.valkyrienskies.mod.common.shipObjectWorld
 import org.valkyrienskies.mod.common.vsCore
 import org.valkyrienskies.mod.mixinducks.feature.tickets.PlayerKnownShipsDuck
 import org.valkyrienskies.mod.util.BugFixUtil
-import java.util.stream.Stream
+import kotlin.math.max
+import kotlin.math.min
 
 object EntityShipCollisionUtils {
     private const val PARTICLE_COLLISION_BOX_EXPANSION = 0.00390625 //1.0 / 256.0
 
     private val collider = vsCore.entityPolygonCollider
-
-    private fun getShipyardChunkAABBAround(ship: Ship): AABBi {
-        val box = AABBi()
-        // Since we don't know how big the ship is vertically we'll just have to trust the shipAABB and add some margin of error.
-        val minY = (ship.shipAABB?.minY() ?: Mth.floor(ship.transform.position.y())) - 16
-        val maxY = (ship.shipAABB?.maxY() ?: Mth.ceil(ship.transform.position.y())) + 16
-        ship.activeChunksSet.forEach { x, z ->
-            val minX = SectionPos.sectionToBlockCoord(x)
-            val minZ = SectionPos.sectionToBlockCoord(z)
-            val maxX = SectionPos.sectionToBlockCoord(x, 15)
-            val maxZ = SectionPos.sectionToBlockCoord(z, 15)
-            box.union(minX, minY, minZ).union(maxX, maxY, maxZ)
-        }
-        return box
-    }
-
-    private fun getAllShipsIntersectingEvenIfNotYetFullyLoaded(level: Level, aabb: AABBd): Stream<Ship> {
-        // shipAABB and worldAABB are sometimes too small when ship was just loaded for the first time.
-        // To circumvent this, we use activeChunksSet to find a rougher bounding box which should always contain the entire ship.
-        return level.allShips.stream().filter { ship ->
-            ship.chunkClaimDimension == level.dimensionId &&
-            getShipyardChunkAABBAround(ship).toAABBd(AABBd()).transform(ship.shipToWorld).intersectsAABB(aabb)
-        }
-    }
 
     @JvmStatic
     fun isCollidingWithUnloadedShips(entity: Entity): Boolean {
@@ -64,17 +38,14 @@ object EntityShipCollisionUtils {
                 return true
             }
 
-            if (level.allShips.isEmpty()) return false
-            val aabb = entity.boundingBox.toJOML()
-            return getAllShipsIntersectingEvenIfNotYetFullyLoaded(level, aabb)
-                .allMatch { ship ->
-                    if (entity is PlayerKnownShipsDuck && !entity.vs_isKnownShip(ship.id)) {
-                        return@allMatch false
-                    }
-                    val aabbInShip = AABBd(aabb).transform(ship.worldToShip)
-                    areAllChunksLoaded(ship, aabbInShip, level)
+            return level.shipLookup.anyAroundChunks(entity.boundingBox) { ship ->
+                if (entity is PlayerKnownShipsDuck && !entity.vs_isKnownShip(ship.id)) {
+                    true
+                } else {
+                    val aabbInShip = entity.boundingBox.toJOML().transform(ship.worldToShip)
+                    !areAllChunksLoaded(ship, aabbInShip, level)
                 }
-                .not()
+            }
         }
 
         return false
@@ -108,12 +79,17 @@ object EntityShipCollisionUtils {
         entityBoundingBox: AABB,
         world: Level
     ): Vec3 {
-        // Nothing to collide with, and every entity in the world comes through here every time it moves
-        if (world.shipObjectWorld.loadedShips.isEmpty()) return movement
         // Inflate the bounding box more for players than other entities, to give players a better collision result.
         // Note that this increases the cost of doing collision, so we only do it for the players
         val inflation = if (entity is Player) 0.5 else 0.1
         val stepHeight: Double = entity?.maxUpStep()?.toDouble() ?: 0.0
+        // Nothing to collide with, and every entity in the world comes through here every time it moves
+        val reach = inflation + stepHeight
+        if (!world.shipLookup.isNear(
+                entityBoundingBox.minX - reach + min(movement.x, 0.0), entityBoundingBox.minY - reach + min(movement.y, 0.0),
+                entityBoundingBox.minZ - reach + min(movement.z, 0.0), entityBoundingBox.maxX + reach + max(movement.x, 0.0),
+                entityBoundingBox.maxY + reach + max(movement.y, 0.0), entityBoundingBox.maxZ + reach + max(movement.z, 0.0)
+            )) return movement
         // Add [max(stepHeight - inflation, 0.0)] to search for polygons we might collide with while stepping
 
         // This part was slightly changed to inflate the bounding box in y-axis and adjust the center point. - Bunting_chj

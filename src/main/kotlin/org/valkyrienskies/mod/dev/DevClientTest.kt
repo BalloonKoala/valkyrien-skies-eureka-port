@@ -181,6 +181,13 @@ class DevClientTest : FabricClientGameTest {
             }
             val camPos = ctx.camera().position()
             camera.add(toShip.transformPosition(Vector3d(camPos.x, camPos.y, camPos.z)).sub(ship.transform.positionInShip))
+            // Where this client thinks the other players are, also when they're too far to be drawn
+            if (System.getenv("VS_TEST_APART") != null) for (other in level.players()) {
+                if (other === Minecraft.getInstance().player) continue
+                val at = other.position()
+                val name = "known ${other.name.string}"
+                tracked.getOrPut(name) { Spread(name) }.add(toShip.transformPosition(Vector3d(at.x, at.y, at.z)).sub(ship.transform.positionInShip))
+            }
             for (state in ctx.levelState().entityRenderStates) {
                 val entity = (state as EntityRenderStateDuck).`vs$getRenderedEntity`() ?: continue
                 val name = entity.customName?.string ?: (entity as? Player)?.name?.string ?: continue
@@ -196,6 +203,16 @@ class DevClientTest : FabricClientGameTest {
         ThreadingImpl::class.java.getDeclaredMethod("deregisterTestThread").apply { isAccessible = true }.invoke(null)
     }
 
+    // The test framework puts the options back to 5 chunks, too few for players far apart on one ship
+    private fun lanView(context: ClientGameTestContext) {
+        val view = System.getenv("LAN_VIEW") ?: return
+        context.runOnClient<RuntimeException> { mc ->
+            mc.options.renderDistance().set(view.toInt())
+            // Tells the server, like closing the options screen does
+            mc.options.broadcastOptions()
+        }
+    }
+
     private fun motionTest(context: ClientGameTestContext) {
         if (System.getenv("VS_TEST_BE_LAN") != null) watchDrawnBlockEntities(context, "host")
         measureFrames()
@@ -205,6 +222,7 @@ class DevClientTest : FabricClientGameTest {
             server.runCommand("time set noon")
             server.runCommand("weather clear")
             world.connection.waitForChunksRender()
+            lanView(context)
             if (System.getenv("VS_TEST_PLAYERS") != null) {
                 server.runOnServer<RuntimeException> { s ->
                     s.setUsesAuthentication(false)
@@ -223,7 +241,7 @@ class DevClientTest : FabricClientGameTest {
     }
 
     // Holds back everything on the connection, the way a friend's internet would
-    private fun addLag(connection: Connection, lagMs: Long, jitterMs: Long) {
+    internal fun addLag(connection: Connection, lagMs: Long, jitterMs: Long) {
         val channel = Connection::class.java.getDeclaredField("channel").apply { isAccessible = true }.get(connection) as Channel
         val random = java.util.Random()
         class Delayed(val at: Long, val send: () -> Unit)
@@ -313,6 +331,7 @@ class DevClientTest : FabricClientGameTest {
     // Second player on the world opened by motionTest, or the player on a dedicated server running DevSelfTest.motion
     private fun lanJoin(context: ClientGameTestContext) {
         measureFrames()
+        lanView(context)
         val port = (System.getenv("VS_TEST_PORT") ?: "$LAN_PORT").toInt()
         context.runOnClient<RuntimeException> { mc ->
             ConnectScreen.startConnecting(
@@ -629,7 +648,8 @@ class DevClientTest : FabricClientGameTest {
             val ship = level.shipObjectWorld.loadedShips.getById(DevSelfTest.lifted!!.id)!!
             val start = ship.shipToWorld.transformPosition(Vector3d(target.x + 0.5, target.y + 5.0, target.z + 0.5))
             val ball = org.valkyrienskies.eureka.entity.Cannonball(level, start.x, start.y, start.z)
-            ball.setDeltaMovement(0.0, -1.0, 0.0)
+            // With the ship, or it lands behind the target on whatever is there
+            ball.setDeltaMovement(ship.velocity.x() / 20.0, -1.0, ship.velocity.z() / 20.0)
             level.addFreshEntity(ball)
         }
         context.waitTicks(30)
@@ -1383,9 +1403,13 @@ class DevClientTest : FabricClientGameTest {
         press(d)
         context.waitTicks(5)
         shot(context, "grab_pole_out")
+        context.waitTicks(5)
+        // One picture a tick over the moment the other ship becomes part of this one, to see how long it's gone
+        for (tick in 0 until 10) {
+            shot(context, "grab_pulling_$tick")
+            context.waitTicks(1)
+        }
         context.waitTicks(8)
-        shot(context, "grab_pulling")
-        context.waitTicks(15)
         report("after grabbing")
         shot(context, "grab_merged")
 
@@ -1541,6 +1565,14 @@ class DevClientTest : FabricClientGameTest {
         }
         if (System.getenv("VS_TEST_RAILS") != null) {
             DevFeatureTest.railTest(context)
+            return
+        }
+        if (System.getenv("VS_TEST_WATER") != null) {
+            DevFeatureTest.waterTest(context)
+            return
+        }
+        if (System.getenv("VS_TEST_GETOFF") != null) {
+            DevFeatureTest.getOffTest(context)
             return
         }
         if (System.getenv("VS_TEST_GROUND") != null) {
@@ -1746,7 +1778,23 @@ class DevClientTest : FabricClientGameTest {
                 log("reopened ships=${ships.size}")
                 for (ship in ships) log("reopened ${ship.slug} pos=${ship.transform.positionInWorld}")
             }
-            context.runOnClient<RuntimeException> { mc -> log("reopened client ships=${mc.level!!.shipObjectWorld.loadedShips.size}") }
+            // The player may have saved too far from what is left of the ships to see one
+            world.server.runOnServer<RuntimeException> { s ->
+                val p = s.playerList.players[0]
+                val ship = s.shipObjectWorld.allShips.first().transform.positionInWorld
+                log("reopened player ${p.position()}, %.0f blocks from the ship".format(ship.distance(p.x, p.y, p.z)))
+                p.abilities.flying = true
+                p.onUpdateAbilities()
+                p.teleportTo(ship.x() + 12, ship.y() + 6, ship.z())
+            }
+            context.waitTicks(1)
+            var waited = 1
+            fun clientShips() = context.computeOnClient<Int, RuntimeException> { mc -> mc.level!!.shipObjectWorld.loadedShips.size }
+            while (clientShips() == 0 && waited < 400) {
+                context.waitTicks(5)
+                waited += 5
+            }
+            log("reopened client ships=${clientShips()} after $waited ticks${if (clientShips() == 0) ", FAIL: the ship never came back" else ""}")
         }
 
         log("client test finished")

@@ -33,8 +33,11 @@ object AddedFeatures {
     @Volatile
     private var fromServer: Map<String, Boolean>? = null
 
+    /** The game's own thread, null on dedicated servers. */
+    @JvmStatic
     @Volatile
-    private var clientThread: Thread? = null
+    var clientThread: Thread? = null
+        private set
 
     /** Called on the game's own thread at start up, on clients only. */
     @JvmStatic

@@ -21,6 +21,7 @@ import org.valkyrienskies.mod.common.toWorldCoordinates
 import org.valkyrienskies.mod.common.util.EntityLerper
 import org.valkyrienskies.mod.common.util.IEntityDraggingInformationProvider
 import org.valkyrienskies.mod.common.util.MinecraftPlayer
+import org.valkyrienskies.mod.common.util.ShipPlacement
 import org.valkyrienskies.mod.common.util.toMinecraft
 import org.valkyrienskies.mod.common.vsCore
 import org.valkyrienskies.mod.mixinducks.feature.tickets.PlayerKnownShipsDuck
@@ -37,6 +38,7 @@ object VSGamePackets {
         PacketMobShipRotation::class.register()
         PacketPlayerShipMotion::class.register()
         PacketChangeKnownShips::class.register()
+        PacketPlayerPlacedOnShip::class.register()
     }
 
     fun registerHandlers() = with(vsCore.simplePacketNetworking) {
@@ -69,6 +71,8 @@ object VSGamePackets {
                 )
             }
         }
+
+        PacketPlayerPlacedOnShip::class.registerClientHandler { ShipPlacement.onPlacement(it) }
 
         PacketEntityShipMotion::class.registerClientHandler { setMotion ->
             val mc = Minecraft.getInstance()

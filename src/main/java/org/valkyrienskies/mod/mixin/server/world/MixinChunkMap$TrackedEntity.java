@@ -2,8 +2,10 @@ package org.valkyrienskies.mod.mixin.server.world;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import java.util.Set;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerPlayerConnection;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
@@ -15,13 +17,23 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.valkyrienskies.core.api.ships.Ship;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
 import org.valkyrienskies.mod.common.util.VectorConversionsMCKt;
+import org.valkyrienskies.mod.mixinducks.server.level.TrackedEntityDuck;
 
 @Mixin(ChunkMap.TrackedEntity.class)
-public class MixinChunkMap$TrackedEntity {
+public class MixinChunkMap$TrackedEntity implements TrackedEntityDuck {
 
     @Shadow
     @Final
     Entity entity;
+
+    @Shadow
+    @Final
+    private Set<ServerPlayerConnection> seenBy;
+
+    @Override
+    public Set<ServerPlayerConnection> vs$getSeenBy() {
+        return seenBy;
+    }
 
     @Unique
     private Ship valkyrienskies$inCallShip = null;

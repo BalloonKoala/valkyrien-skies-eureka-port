@@ -10,7 +10,10 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.PositionPath;
+import net.minecraft.world.entity.Relative;
+import java.util.Set;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,6 +25,7 @@ import org.valkyrienskies.mod.common.IShipObjectWorldClientCreator;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
 import org.valkyrienskies.mod.common.ValkyrienSkiesMod;
 import org.valkyrienskies.mod.common.entity.handling.WorldEntityHandler;
+import org.valkyrienskies.mod.common.util.ShipPlacement;
 
 @Mixin(ClientPacketListener.class)
 public class MixinClientPacketListener {
@@ -99,5 +103,17 @@ public class MixinClientPacketListener {
         } else {
             moveOrInterpolateTo.call(instance, path, yRot, xRot);
         }
+    }
+
+    /**
+     * Teleports that put the player next to their seat on a ship, see {@link ShipPlacement}
+     */
+    @WrapOperation(method = "handleMovePlayer", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;setValuesFromPositionPacket(Lnet/minecraft/world/entity/PositionMoveRotation;Ljava/util/Set;Lnet/minecraft/world/entity/Entity;Z)Z"))
+    private boolean vs$placeOnShip(final PositionMoveRotation change, final Set<Relative> relatives, final Entity player,
+        final boolean interpolate, final Operation<Boolean> original) {
+        final boolean result = original.call(change, relatives, player, interpolate);
+        ShipPlacement.onTeleport(change.position());
+        return result;
     }
 }

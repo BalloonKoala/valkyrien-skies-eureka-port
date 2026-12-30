@@ -7,6 +7,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.valkyrienskies.mod.common.util.DimensionIdProvider;
+import org.valkyrienskies.mod.common.util.ShipLookup;
+import org.valkyrienskies.mod.common.util.ShipLookupProvider;
 import org.valkyrienskies.mod.mixin.accessors.resource.ResourceKeyAccessor;
 
 /**
@@ -14,7 +16,7 @@ import org.valkyrienskies.mod.mixin.accessors.resource.ResourceKeyAccessor;
  * as a field in the Level class. For some reason [Identifier.toString()] is ridiculously slow.
  */
 @Mixin(Level.class)
-public abstract class MixinLevel implements DimensionIdProvider {
+public abstract class MixinLevel implements DimensionIdProvider, ShipLookupProvider {
     @Unique
     private String vsDimensionIdCached = null;
 
@@ -27,6 +29,18 @@ public abstract class MixinLevel implements DimensionIdProvider {
                 ((ResourceKeyAccessor) dim).getRegistryName().toString() + ":" + dim.identifier();
         }
         return vsDimensionIdCached;
+    }
+
+    @Unique
+    private ShipLookup vs$shipLookup = null;
+
+    @NotNull
+    @Override
+    public ShipLookup getShipLookup() {
+        if (vs$shipLookup == null) {
+            vs$shipLookup = new ShipLookup((Level) (Object) this);
+        }
+        return vs$shipLookup;
     }
 
     @Shadow

@@ -67,7 +67,17 @@ public class MixinViewAreaVanilla implements IVSViewAreaMethods {
         if (ship == null || ShipRendererKt.getShipRenderer(ship) != ShipRenderer.VANILLA) {
             return null;
         }
-        return vs$shipRenderChunks.computeIfAbsent(sectionPos, k -> vs$chunkBuilder.new RenderSection(0, sectionPos));
+        return vs$shipSection(sectionPos);
+    }
+
+    @Override
+    public SectionRenderDispatcher.RenderSection vs$shipSection(final long sectionPos) {
+        SectionRenderDispatcher.RenderSection section = vs$shipRenderChunks.get(sectionPos);
+        if (section == null) {
+            section = vs$chunkBuilder.new RenderSection(0, sectionPos);
+            vs$shipRenderChunks.put(sectionPos, section);
+        }
+        return section;
     }
 
     /**

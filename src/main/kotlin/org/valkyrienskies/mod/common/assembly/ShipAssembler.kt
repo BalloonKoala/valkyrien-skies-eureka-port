@@ -27,6 +27,7 @@ import org.valkyrienskies.core.api.ships.properties.ShipId
 import org.valkyrienskies.core.api.util.GameTickOnly
 import org.valkyrienskies.core.impl.config.VSCoreConfig
 import org.valkyrienskies.core.internal.ships.VsiServerShip
+import org.valkyrienskies.mod.common.util.ShipLookup
 import org.valkyrienskies.mod.common.config.VSGameConfig
 import org.valkyrienskies.mod.common.dimensionId
 import org.valkyrienskies.mod.common.executeIf
@@ -151,6 +152,7 @@ object ShipAssembler {
             )
         ))
         toShip.isStatic = false
+        ShipLookup.shipsMoved(false)
         return AssembleContext(toShip, fromCenter, toCenter)
     }
 
@@ -394,6 +396,7 @@ object ShipAssembler {
         }
 
         vsCore.deleteShips(level.shipObjectWorld, listOf<ServerShip>(ship))
+        ShipLookup.shipsMoved(false)
         return 1
     }
 

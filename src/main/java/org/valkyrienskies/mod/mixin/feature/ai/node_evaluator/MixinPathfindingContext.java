@@ -1,35 +1,32 @@
 package org.valkyrienskies.mod.mixin.feature.ai.node_evaluator;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.BlockGetter;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.pathfinder.PathTypeCache;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.valkyrienskies.mod.common.config.VSGameConfig;
+import org.valkyrienskies.mod.common.util.PathRegionShipsProvider;
 
 @Mixin(PathfindingContext.class)
 public class MixinPathfindingContext {
+    @Shadow
+    @Final
+    private CollisionGetter level;
 
     /**
-     * Newer versions cache path types by position, but on-ship results change as ships move, and the old game never
-     * cached them. Skip the cache whenever mobs may path over ships.
+     * Lets mobs find their way over ships. What the world has at a block still comes from the game's own cache, ships
+     * are added on top of it because they move.
      */
-    @WrapOperation(
-        method = "getPathTypeFromState",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/world/level/pathfinder/PathTypeCache;getOrCompute(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/PathType;"
-        )
-    )
-    private PathType skipCacheForShips(final PathTypeCache cache, final BlockGetter level, final BlockPos pos,
-        final Operation<PathType> original) {
-        if (VSGameConfig.SERVER.getAiOnShips()) {
-            return WalkNodeEvaluatorInvoker.callGetPathTypeFromState(level, pos);
+    @ModifyReturnValue(method = "getPathTypeFromState", at = @At("RETURN"))
+    private PathType vs$addShips(final PathType inWorld, @Local(argsOnly = true, ordinal = 0) final int x,
+        @Local(argsOnly = true, ordinal = 1) final int y, @Local(argsOnly = true, ordinal = 2) final int z) {
+        if (!(level instanceof final PathRegionShipsProvider region)) {
+            return inWorld;
         }
-        return original.call(cache, level, pos);
+        return region.getPathShips().pathType(x, y, z, inWorld);
     }
 }

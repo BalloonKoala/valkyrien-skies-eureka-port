@@ -23,6 +23,7 @@ import org.valkyrienskies.mod.api.toMinecraft
 import org.valkyrienskies.mod.common.entity.handling.VSEntityManager
 import org.valkyrienskies.mod.common.dimensionId
 import org.valkyrienskies.mod.common.getLoadedShipManagingPos
+import org.valkyrienskies.mod.common.isShipNear
 import org.valkyrienskies.mod.common.shipObjectWorld
 import org.valkyrienskies.mod.common.util.EntityLerper.yawToWorld
 import kotlin.math.asin
@@ -199,6 +200,7 @@ object EntityDragger {
         for (entity in entities) {
             val dragInfo = (entity as? IEntityDraggingInformationProvider)?.draggingInformation ?: continue
             val shipId = dragInfo.lastShipStoodOn
+            if (shipId == null && dragInfo.renderShipId == null) continue
             val ship = if (shipId != null && dragInfo.isEntityBeingDraggedByAShip() && isDraggable(entity)) {
                 entity.level().shipObjectWorld.loadedShips.getById(shipId)
             } else {
@@ -220,6 +222,7 @@ object EntityDragger {
 
     private fun findShipUnderFeet(entity: Entity): ShipId? {
         val level = entity.level()
+        if (!level.isShipNear(entity.x, entity.y, entity.z, FEET_SEARCH_DEPTH + entity.bbWidth)) return null
         val feet = Vector3d(entity.x, entity.y - FEET_SEARCH_DEPTH, entity.z)
         for (ship in level.shipObjectWorld.loadedShips.getIntersecting(entity.boundingBox.inflate(FEET_SEARCH_DEPTH).toJOML(), level.dimensionId)) {
             val inShip = ship.transform.worldToShip.transformPosition(feet, Vector3d())

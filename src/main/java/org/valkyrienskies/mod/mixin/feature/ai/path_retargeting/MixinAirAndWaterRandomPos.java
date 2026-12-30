@@ -30,6 +30,9 @@ public class MixinAirAndWaterRandomPos {
                 return;
             }
             AABB checker = new AABB(blockPos2);
+            if (!VSGameUtilsKt.isShipNear(pathfinderMob.level(), checker)) {
+                return;
+            }
             Iterable<LoadedShip> ships = VSGameUtilsKt.getShipObjectWorld(pathfinderMob.level()).getLoadedShips().getIntersecting(
                 VectorConversionsMCKt.toJOML(checker), VSGameUtilsKt.getDimensionId(pathfinderMob.level()));
             if (ships.iterator().hasNext()) {

@@ -169,8 +169,13 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
 
     // region Block standing on friction and sprinting particles mixins
     @Unique
-    private BlockPos getPosStandingOnFromShips(final Vector3dc blockPosInGlobal) {
+    private BlockPos getPosStandingOnFromShips(final double x, final double y, final double z) {
         final double radius = 0.5;
+        // Asked several times a tick for every entity
+        if (!VSGameUtilsKt.isShipNear(level, x, y, z, radius)) {
+            return null;
+        }
+        final Vector3dc blockPosInGlobal = new Vector3d(x, y, z);
         final AABBdc testAABB = new AABBd(
             blockPosInGlobal.x() - radius, blockPosInGlobal.y() - radius, blockPosInGlobal.z() - radius,
             blockPosInGlobal.x() + radius, blockPosInGlobal.y() + radius, blockPosInGlobal.z() + radius
@@ -202,12 +207,8 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
 
     @Inject(method = "getBlockPosBelowThatAffectsMyMovement", at = @At("HEAD"), cancellable = true)
     private void preGetBlockPosBelowThatAffectsMyMovement(final CallbackInfoReturnable<BlockPos> cir) {
-        final Vector3dc blockPosInGlobal = new Vector3d(
-            position.x,
-            getBoundingBox().minY - 0.5,
-            position.z
-        );
-        final BlockPos blockPosStandingOnFromShip = getPosStandingOnFromShips(blockPosInGlobal);
+        final BlockPos blockPosStandingOnFromShip =
+            getPosStandingOnFromShips(position.x, getBoundingBox().minY - 0.5, position.z);
         if (blockPosStandingOnFromShip != null) {
             cir.setReturnValue(blockPosStandingOnFromShip);
         }
@@ -220,12 +221,8 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
      */
     @Inject(method = "getOnPos", at = @At("HEAD"), cancellable = true)
     private void preGetOnPos(final CallbackInfoReturnable<BlockPos> cir) {
-        final Vector3dc blockPosInGlobal = new Vector3d(
-            position.x,
-            position.y - 0.2,
-            position.z
-        );
-        final BlockPos blockPosStandingOnFromShip = getPosStandingOnFromShips(blockPosInGlobal);
+        final BlockPos blockPosStandingOnFromShip =
+            getPosStandingOnFromShips(position.x, position.y - 0.2, position.z);
         if (blockPosStandingOnFromShip != null) {
             cir.setReturnValue(blockPosStandingOnFromShip);
         }
@@ -259,7 +256,8 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
         final EntityDraggingInformation entityDraggingInformation = getDraggingInformation();
 
         if (level != null && level.isClientSide() && tickCount > 1) { //baseTick sets the firstTick false, use tickCount instead.
-            final Ship ship = VSGameUtilsKt.getLoadedShipManagingPos(level, getOnPos());
+            final BlockPos onPos = getOnPos();
+            final Ship ship = VSGameUtilsKt.getLoadedShipManagingPos(level, onPos);
             if (ship != null) {
 //                if (entityDraggingInformation.getLastShipStoodOnServerWriteOnly() == null) {
 //                    return;
@@ -271,7 +269,7 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
                     passengerDraggingInformation.setLastShipStoodOn(ship.getId());
                 });
             } else {
-                if (!level.getBlockState(getOnPos()).isAir()) {
+                if (!level.getBlockState(onPos).isAir()) {
                     if (entityDraggingInformation.getIgnoreNextGroundStand()) {
                         entityDraggingInformation.setIgnoreNextGroundStand(false);
                     } else {

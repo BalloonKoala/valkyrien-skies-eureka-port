@@ -73,6 +73,12 @@ public abstract class MixinGameRenderer {
 
             // Also update entity last tick positions, so that they interpolate correctly
             for (final Entity entity : clientWorld.entitiesForRendering()) {
+                final EntityDraggingInformation entityDraggingInformation =
+                    ((IEntityDraggingInformationProvider) entity).getDraggingInformation();
+                // Most entities have nothing to do with a ship
+                if (entity.getVehicle() == null && entityDraggingInformation.getRenderShipId() == null) {
+                    continue;
+                }
                 if (!EntityDragger.isDraggable(entity)) {
                     continue;
                 }
@@ -95,8 +101,6 @@ public abstract class MixinGameRenderer {
                     continue;
                 }
 
-                final EntityDraggingInformation entityDraggingInformation =
-                    ((IEntityDraggingInformationProvider) entity).getDraggingInformation();
                 final Long renderShipId = entityDraggingInformation.getRenderShipId();
                 final ClientShip shipObject = renderShipId == null ? null :
                     VSGameUtilsKt.getShipObjectWorld(clientWorld).getLoadedShips().getById(renderShipId);

@@ -939,6 +939,300 @@ object DevFeatureTest {
         return helm
     }
 
+    /**
+     * Water and ships, the same steps with sealed rooms on and off: a pool on a deck has to be water, and a closed cabin
+     * under water has to be dry when sealed rooms are on.
+     */
+    fun waterTest(context: ClientGameTestContext) {
+        val sealed = System.getenv("VS_TEST_WATER") != "off"
+        org.valkyrienskies.core.impl.config.VSCoreConfig.SERVER.sp.enableConnectivity = sealed
+        org.valkyrienskies.mod.common.config.VSGameConfig.CLIENT.Connectivity.enableClientConnectivity = sealed
+        context.worldBuilder().create().use { world ->
+            val server = world.server
+            val water = Blocks.WATER.defaultBlockState()
+            val planks = Blocks.OAK_PLANKS.defaultBlockState()
+            fun check(name: String, ok: Boolean, detail: String) = log("water ${if (ok) "ok  " else "FAIL"} $name: $detail")
+            fun assemble(level: ServerLevel, helm: BlockPos): ServerShip {
+                val made = ShipAssembler.collectBlocks(level, helm) { !it.isAir && it.fluidState.isEmpty && !it.`is`(Blocks.GLASS) && !it.`is`(Blocks.GRASS_BLOCK) }!!
+                level.shipObjectWorld.loadedShips.getById(made.id)?.isStatic = true
+                return made
+            }
+            fun hold(level: ServerLevel, id: Long) { level.shipObjectWorld.loadedShips.getById(id)!!.isStatic = true }
+
+            // A pool two deep on a ship in the air
+            val pool = BlockPos(0, -30, 0)
+            var ship: ServerShip? = null
+            server.runOnServer<RuntimeException> { s ->
+                val level = s.overworld()
+                val p = s.playerList.players[0]
+                p.setGameMode(GameType.CREATIVE)
+                p.teleportTo(level, 3.5, -24.0, 12.5, setOf(), 180f, 30f, true)
+                for (x in 0..6) for (z in 0..6) for (y in 0..2) {
+                    if (y == 0 || x == 0 || x == 6 || z == 0 || z == 6) level.setBlock(pool.offset(x, y, z), planks, 3)
+                }
+                level.setBlock(pool.offset(3, 3, 0), block("vs_eureka:oak_ship_helm").defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH), 3)
+                ship = assemble(level, pool.offset(3, 3, 0))
+            }
+            context.waitTicks(10)
+            lateinit var inYard: BlockPos
+            server.runOnServer<RuntimeException> { s ->
+                val level = s.overworld()
+                val loaded = level.shipObjectWorld.loadedShips.getById(ship!!.id)!!
+                loaded.isStatic = true
+                val box = loaded.shipAABB!!
+                inYard = BlockPos(box.minX(), box.minY(), box.minZ())
+                for (x in 1..5) for (z in 1..5) for (y in 1..2) level.setBlock(inYard.offset(x, y, z), water, 3)
+            }
+            context.waitTicks(20)
+            fun toWorld(level: ServerLevel, x: Double, y: Double, z: Double) =
+                level.shipObjectWorld.allShips.getById(ship!!.id)!!.shipToWorld.transformPosition(Vector3d(inYard.x + x, inYard.y + y, inYard.z + z))
+            fun height(y: Double, level: ServerLevel) = y - toWorld(level, 0.0, 0.0, 0.0).y
+            val animals = ArrayList<net.minecraft.world.entity.Entity>()
+            if (System.getenv("VS_TEST_WATER") == "trace") {
+                // The same drops into the pool on the ship and into one in the world
+                val worldPool = BlockPos(20, -30, 0)
+                val drops = LinkedHashMap<String, net.minecraft.world.entity.Entity>()
+                server.runOnServer<RuntimeException> { s ->
+                    val level = s.overworld()
+                    for (x in 0..6) for (z in 0..6) for (y in 0..2) {
+                        level.setBlock(worldPool.offset(x, y, z), if (y == 0 || x == 0 || x == 6 || z == 0 || z == 6) planks else water, 3)
+                    }
+                    for (where in listOf("ship", "world")) for ((name, x, y, z) in listOf(
+                        listOf("item in water", 4.5, 1.2, 2.0), listOf("item from above", 2.0, 5.0, 2.0), listOf("cow in water", 4.5, 1.2, 4.5),
+                        listOf("cow from above", 2.0, 5.0, 4.5), listOf("item on the rim", 0.5, 3.2, 3.0))) {
+                        x as Double; y as Double; z as Double
+                        val at = if (where == "ship") toWorld(level, x, y, z) else Vector3d(worldPool.x + x, worldPool.y + y, worldPool.z + z)
+                        val e = if ("item" in (name as String)) net.minecraft.world.entity.item.ItemEntity(level, at.x, at.y, at.z, ItemStack(Items.DIAMOND), 0.0, 0.0, 0.0)
+                            .also { it.setNeverPickUp() }
+                        else net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND)!!.also { it.setPos(at.x, at.y, at.z) }
+                        level.addFreshEntity(e)
+                        drops["$where $name"] = e
+                    }
+                }
+                val lines = drops.keys.associateWith { StringBuilder() }
+                for (tick in 1..70) {
+                    context.waitTicks(1)
+                    server.runOnServer<RuntimeException> { s ->
+                        for ((name, e) in drops) {
+                            val h = if (name.startsWith("ship")) height(e.y, s.overworld()) else e.y - worldPool.y
+                            if (tick <= 12 || tick % 10 == 0) lines[name]!!.append(" %.2f%s(%.2f)".format(h, if (e.isInWater) "w" else "", e.deltaMovement.y))
+                        }
+                    }
+                }
+                for ((name, line) in lines) log("water trace $name:$line")
+                return@use
+            }
+            server.runOnServer<RuntimeException> { s ->
+                val level = s.overworld()
+                val p = s.playerList.players[0]
+                p.setGameMode(GameType.SURVIVAL)
+                p.abilities.flying = false
+                p.onUpdateAbilities()
+                val at = toWorld(level, 2.5, 2.5, 3.5)
+                p.teleportTo(level, at.x, at.y, at.z, setOf(), 180f, 20f, true)
+                val cow = net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND)!!
+                val cowAt = toWorld(level, 4.5, 1.2, 4.5)
+                cow.setPos(cowAt.x, cowAt.y, cowAt.z)
+                cow.igniteForSeconds(20f)
+                level.addFreshEntity(cow)
+                val itemAt = toWorld(level, 4.5, 1.2, 2.0)
+                val item = net.minecraft.world.entity.item.ItemEntity(level, itemAt.x, itemAt.y, itemAt.z, ItemStack(Items.DIAMOND))
+                item.setNeverPickUp()
+                level.addFreshEntity(item)
+                animals.add(cow)
+                animals.add(item)
+            }
+            val trace = ArrayList<String>()
+            for (step in 0 until 12) {
+                context.waitTicks(5)
+                server.runOnServer<RuntimeException> { s ->
+                    trace.add(animals.joinToString(" ") { "%.2f%s".format(height(it.y, s.overworld()), if (it.isInWater) "w" else "") })
+                }
+            }
+            log("water pool heights every 5 ticks, cow item: $trace")
+            var airBefore = 0
+            server.runOnServer<RuntimeException> { s ->
+                val level = s.overworld()
+                val p = s.playerList.players[0]
+                airBefore = p.airSupply
+                check("pool player in water", p.isInWater, "server ${p.isInWater}, %.2f above the pool's bottom layer".format(height(p.y, level)))
+                check("pool player holds its breath", p.isUnderWater && p.airSupply < p.maxAirSupply, "under=${p.isUnderWater} air ${p.airSupply} of ${p.maxAirSupply}")
+                val (cow, item) = animals
+                check("pool cow in water", cow.isInWater, "%.2f high".format(height(cow.y, level)))
+                check("pool put the cow out", !cow.isOnFire, "on fire=${cow.isOnFire}")
+                check("pool item floats up", item.isInWater && height(item.y, level) > 1.8, "in water=${item.isInWater} %.2f high".format(height(item.y, level)))
+            }
+            val client = context.computeOnClient<String, RuntimeException> { mc -> "${mc.player!!.isInWater} ${mc.player!!.isUnderWater}" }
+            check("pool player in water on the client", client == "true true", client)
+            DevClientTest.shotOf(context, "water_pool_under")
+            context.input.holdKey { it.keyJump }
+            context.waitTicks(30)
+            server.runOnServer<RuntimeException> { s ->
+                val p = s.playerList.players[0]
+                check("pool player swims up", height(p.y, s.overworld()) > 1.5, "%.2f high".format(height(p.y, s.overworld())))
+            }
+            DevClientTest.shotOf(context, "water_pool_up")
+            context.input.releaseKey { it.keyJump }
+
+            // A closed cabin under water, with the world's water where its air is
+            val hull = BlockPos(40, -59, 0)
+            var cabin: ServerShip? = null
+            server.runOnServer<RuntimeException> { s ->
+                val level = s.overworld()
+                val p = s.playerList.players[0]
+                p.setGameMode(GameType.CREATIVE)
+                p.abilities.flying = true
+                p.onUpdateAbilities()
+                p.teleportTo(level, 43.5, -45.0, 14.5, setOf(), 180f, 40f, true)
+                for (x in 0..6) for (z in 0..6) for (y in 0..5) {
+                    if (y == 0 || y == 5 || x == 0 || x == 6 || z == 0 || z == 6) level.setBlock(hull.offset(x, y, z), planks, 3)
+                }
+                level.setBlock(hull.offset(3, 1, 1), block("vs_eureka:oak_ship_helm").defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH), 3)
+                cabin = assemble(level, hull.offset(3, 1, 1))
+            }
+            context.waitTicks(10)
+            server.runOnServer<RuntimeException> { s ->
+                val level = s.overworld()
+                hold(level, cabin!!.id)
+                for (x in -4..10) for (z in -4..10) for (y in 0..8) {
+                    val edge = x == -4 || x == 10 || z == -4 || z == 10
+                    level.setBlock(hull.offset(x, y, z), if (edge) Blocks.GLASS.defaultBlockState() else water, 2)
+                }
+            }
+            context.waitTicks(40)
+            ship = cabin
+            server.runOnServer<RuntimeException> { s ->
+                val level = s.overworld()
+                val box = level.shipObjectWorld.allShips.getById(cabin!!.id)!!.shipAABB!!
+                inYard = BlockPos(box.minX(), box.minY(), box.minZ())
+                val p = s.playerList.players[0]
+                p.setGameMode(GameType.SURVIVAL)
+                p.abilities.flying = false
+                p.onUpdateAbilities()
+                p.airSupply = p.maxAirSupply
+                val at = toWorld(level, 3.5, 1.05, 3.5)
+                p.teleportTo(level, at.x, at.y, at.z, setOf(), 0f, 10f, true)
+                animals.forEach { it.discard() }
+                animals.clear()
+                val cow = net.minecraft.world.entity.EntityTypes.COW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND)!!
+                val cowAt = toWorld(level, 1.8, 1.05, 4.8)
+                cow.setPos(cowAt.x, cowAt.y, cowAt.z)
+                level.addFreshEntity(cow)
+                animals.add(cow)
+            }
+            context.waitTicks(80)
+            fun cabinState(tag: String, dry: Boolean) {
+                server.runOnServer<RuntimeException> { s ->
+                    val level = s.overworld()
+                    val p = s.playerList.players[0]
+                    val seen = org.valkyrienskies.mod.common.util.EntityDragger.isDraggable(p) &&
+                        (p as IEntityDraggingInformationProvider).`vs$isInSealedArea`()
+                    val worldWater = !level.getFluidState(p.blockPosition()).isEmpty
+                    check("cabin $tag player", worldWater && p.isInWater == !dry && p.isUnderWater == !dry,
+                        "sealed=$seen, the world has water there=$worldWater, in water=${p.isInWater} under=${p.isUnderWater} air=${p.airSupply} swimming=${p.isSwimming}")
+                    check("cabin $tag cow", animals[0].isInWater == !dry, "in water=${animals[0].isInWater} %.2f high".format(height(animals[0].y, level)))
+                }
+                val c = context.computeOnClient<String, RuntimeException> { mc ->
+                    "in water=${mc.player!!.isInWater} under=${mc.player!!.isUnderWater} fog=${mc.gameRenderer.mainCamera().fluidInCamera}"
+                }
+                check("cabin $tag client", c.startsWith("in water=${!dry} under=${!dry}"), c)
+                DevClientTest.shotOf(context, "water_cabin_$tag")
+            }
+            cabinState("closed", sealed)
+            // Walking works on a dry floor
+            val from = context.computeOnClient<Vector3d, RuntimeException> { mc -> Vector3d(mc.player!!.x, mc.player!!.y, mc.player!!.z) }
+            context.input.holdKey { it.keyUp }
+            context.waitTicks(6)
+            context.input.releaseKey { it.keyUp }
+            context.waitTicks(4)
+            val to = context.computeOnClient<Vector3d, RuntimeException> { mc -> Vector3d(mc.player!!.x, mc.player!!.y, mc.player!!.z) }
+            log("water cabin walked %.2f in 6 ticks".format(from.distance(to)))
+            // A hole in the wall lets the water in
+            server.runOnServer<RuntimeException> { s ->
+                s.overworld().setBlock(inYard.offset(0, 2, 3), Blocks.AIR.defaultBlockState(), 3)
+                val p = s.playerList.players[0]
+                val at = toWorld(s.overworld(), 4.5, 1.05, 3.5)
+                p.teleportTo(s.overworld(), at.x, at.y, at.z, setOf(), 90f, 10f, true)
+            }
+            context.waitTicks(60)
+            cabinState("open", false)
+        }
+        log("water test finished")
+    }
+
+    /** Gets off the helm of a fast ship again and again, straight and turning. The player has to end up on the deck by the helm. */
+    fun getOffTest(context: ClientGameTestContext) {
+        context.worldBuilder().setUseConsistentSettings(false).create().use { world ->
+            val server = world.server
+            server.runCommand("time set noon")
+            context.waitTicks(40)
+            server.runOnServer<RuntimeException> { DevSelfTest.startMotion() }
+            context.waitTicks(125)
+            server.runOnServer<RuntimeException> { s -> DevSelfTest.addFuel(s.overworld()) }
+            context.waitTicks(40)
+            fun sit() = server.runOnServer<RuntimeException> { s -> DevSelfTest.helm(s.overworld())!!.sit(s.playerList.players[0], true) }
+            // Where the player is on the ship as their own game sees it, from the middle of the helm block
+            var helm = Vector3d()
+            server.runOnServer<RuntimeException> { s ->
+                val pos = DevSelfTest.helm(s.overworld())!!.blockPos
+                helm = Vector3d(pos.x + 0.5, pos.y.toDouble(), pos.z + 0.5)
+            }
+            fun onShip(mc: net.minecraft.client.Minecraft): Vector3d {
+                val ship = mc.level!!.shipObjectWorld.loadedShips.getById(DevSelfTest.lifted!!.id)!!
+                val p = mc.player!!
+                return ship.transform.worldToShip.transformPosition(Vector3d(p.x, p.y, p.z)).sub(helm)
+            }
+            sit()
+            context.waitTicks(10)
+            context.input.holdKey { it.keyUp }
+            context.waitTicks(120)
+            context.input.releaseKey { it.keyUp }
+            // The round trip in milliseconds, for getting off with a ping
+            val lag = (System.getenv("VS_TEST_LAG") ?: "0").toLong()
+            if (lag > 0) context.runOnClient<RuntimeException> { mc ->
+                DevClientTest().addLag(mc.connection!!.connection, lag / 2, lag / 8)
+            }
+            var good = 0
+            val rounds = 10
+            for (round in 0 until rounds) {
+                val turning = round % 2 == 1
+                if (turning) context.input.holdKey { it.keyLeft }
+                context.waitTicks(20 + round % 3)
+                if (turning) context.input.releaseKey { it.keyLeft }
+                var speed = 0.0
+                server.runOnServer<RuntimeException> { s -> speed = ship(s.overworld()).velocity.length() }
+                val seat = context.computeOnClient<Vector3d, RuntimeException> { mc -> onShip(mc) }
+                context.input.holdKey { it.keyShift }
+                val path = ArrayList<Vector3d>()
+                for (t in 0 until 30) {
+                    context.waitTicks(1)
+                    if (t == 3) context.input.releaseKey { it.keyShift }
+                    if (context.computeOnClient<Boolean, RuntimeException> { mc -> mc.player!!.vehicle == null }) {
+                        path.add(context.computeOnClient<Vector3d, RuntimeException> { mc -> onShip(mc) })
+                    }
+                }
+                val end = path.lastOrNull() ?: Vector3d(Double.NaN)
+                var serverSide = Vector3d()
+                server.runOnServer<RuntimeException> { s ->
+                    val p = s.playerList.players[0]
+                    serverSide = ship(s.overworld()).worldToShip.transformPosition(Vector3d(p.x, p.y, p.z)).sub(helm)
+                }
+                // The seat is one block behind the helm. What this client saw just before can be a tick off
+                val far = path.maxOfOrNull { hypot(it.x, it.z + 1.0) } ?: Double.NaN
+                val ok = Math.abs(end.y) < 0.3 && far < 1.0
+                if (ok) good++
+                log("getoff $round ${if (turning) "turning " else "straight"} speed=%.1f ${if (ok) "ok  " else "FAIL"} seat=${f(seat)} end=${f(end)} server=${f(serverSide)} furthest from the seat=%.2f off the seat after ${30 - path.size} ticks path=${path.take(8).joinToString { "(%.2f %.2f %.2f)".format(it.x, it.y, it.z) }}"
+                    .format(speed, far))
+                sit()
+                context.waitTicks(10)
+            }
+            log("getoff result $good of $rounds landed on the deck by the helm")
+        }
+        log("get off test finished")
+    }
+
     private var probeRegistered = false
 
     /** Reads what physics says about how much of a ship is in water, for the water speed test. */
