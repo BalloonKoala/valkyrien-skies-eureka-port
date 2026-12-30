@@ -69,8 +69,8 @@ class ShipAssemblyScreen(private val payload: AssemblyPreviewPayload, private va
 
     override fun isPauseScreen(): Boolean = false
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTicks: Float) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTicks)
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
+        super.extractRenderState(graphics)
         graphics.centeredText(font, title, width / 2, 8, TEXT_COLOR)
 
         // The view itself

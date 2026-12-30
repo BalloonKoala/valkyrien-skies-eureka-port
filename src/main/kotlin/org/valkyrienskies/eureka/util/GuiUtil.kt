@@ -10,12 +10,12 @@ import kotlin.reflect.KProperty
 fun AbstractContainerMenu.inventorySlots(addSlot: (Slot) -> Slot, inventory: Inventory) {
     repeat(3) { j ->
         repeat(9) { k ->
-            addSlot(Slot(inventory, k + j * 9 + 9, 8 + k * 18, 84 + j * 18))
+            addSlot(Slot(inventory, k + j * 9 + 9, 8 + k * 18, 84 + j * 18, Slot.Section.INVENTORY))
         }
     }
 
     repeat(9) { j ->
-        addSlot(Slot(inventory, j, 8 + j * 18, 142))
+        addSlot(Slot(inventory, j, 8 + j * 18, 142, Slot.Section.HOTBAR))
     }
 }
 

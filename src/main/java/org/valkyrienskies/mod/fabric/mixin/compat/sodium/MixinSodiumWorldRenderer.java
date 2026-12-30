@@ -1,7 +1,6 @@
 package org.valkyrienskies.mod.fabric.mixin.compat.sodium;
 
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.textures.GpuSampler;
 import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
@@ -30,9 +29,9 @@ public abstract class MixinSodiumWorldRenderer {
 
     @Inject(method = "renderLayer", at = @At("TAIL"))
     private void afterRenderLayer(final ChunkRenderMatrices matrices, final TerrainRenderPass pass, final double x,
-        final double y, final double z, final FogParameters fogParameters, final GpuSampler terrainSampler,
-        final RenderPass renderPass, final @Nullable OitStage stage, final CallbackInfo ci) {
+        final double y, final double z, final FogParameters fogParameters, final RenderPass renderPass,
+        final @Nullable OitStage stage, final boolean waterMask, final CallbackInfo ci) {
         SodiumCompat.vsRenderLayer(renderSectionManager, uniformBufferManager, matrices, pass, x, y, z, fogParameters,
-            terrainSampler, renderPass, stage, useTranslucencySorting);
+            renderPass, stage, waterMask, useTranslucencySorting);
     }
 }

@@ -8,18 +8,22 @@ import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import net.minecraft.commands.CommandSourceStack
+import net.minecraft.commands.arguments.SerializableArgument
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.commands.arguments.coordinates.RotationArgument
 import net.minecraft.commands.arguments.coordinates.WorldCoordinate
 import net.minecraft.network.chat.Component
 import org.valkyrienskies.mod.common.command.VSCommands
 import java.util.concurrent.CompletableFuture
 
-open class RelativeVector3Argument : ArgumentType<RelativeVector3> {
+open class RelativeVector3Argument : SerializableArgument.ContextFree<RelativeVector3> {
+    override fun type(): SerializableArgument.Type<RelativeVector3Argument> = TYPE
+
     override fun parse(reader: StringReader): RelativeVector3 = RelativeVector3ArgumentParser().parse(reader, false)
 
-    override fun <S> listSuggestions(
-        context: CommandContext<S>?, builder: SuggestionsBuilder
-    ): CompletableFuture<Suggestions?>? {
+    override fun listSuggestions(
+        context: CommandContext<out SuggestionContext>, builder: SuggestionsBuilder
+    ): CompletableFuture<Suggestions> {
         val reader = StringReader(builder.input)
         reader.cursor = builder.start
 
@@ -49,8 +53,11 @@ open class RelativeVector3Argument : ArgumentType<RelativeVector3> {
         private val DUMMY_EULER_ANGLES =
             RelativeVector3(RelativeValue(0.0, false), RelativeValue(0.0, false), RelativeValue(0.0, false))
 
+        private val INSTANCE = RelativeVector3Argument()
+        val TYPE: SerializableArgument.Type<RelativeVector3Argument> = SerializableArgument.singletonType(INSTANCE)
+
         @JvmStatic
-        fun relativeVector3() = RelativeVector3Argument()
+        fun relativeVector3(): ArgumentType<RelativeVector3> = INSTANCE.toBrigadier()
 
         @JvmStatic
         fun getRelativeVector3(commandContext: CommandContext<CommandSourceStack?>, string: String?): RelativeVector3 {

@@ -4,12 +4,12 @@ import com.mojang.brigadier.StringReader
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.network.chat.Component
 import org.valkyrienskies.core.api.ships.properties.ShipId
 import org.valkyrienskies.mod.common.command.shipWorld
 
-open class ShipArgumentParser(private val source: SharedSuggestionProvider?, private var selectorOnly: Boolean) {
+open class ShipArgumentParser(private val source: SuggestionContext?, private var selectorOnly: Boolean) {
     var suggestionProvider: (SuggestionsBuilder) -> Unit = {}
     var slug: String? = null
     var limit: Int? = null
@@ -180,7 +180,7 @@ open class ShipArgumentParser(private val source: SharedSuggestionProvider?, pri
         builder.suggest("]")
     }
 
-    private fun suggest(builder: (SuggestionsBuilder, SharedSuggestionProvider) -> Unit) {
+    private fun suggest(builder: (SuggestionsBuilder, SuggestionContext) -> Unit) {
         if (source != null) suggestionProvider = { builder(it, source) }
     }
 

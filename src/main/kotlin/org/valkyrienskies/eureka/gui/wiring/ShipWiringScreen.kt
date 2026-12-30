@@ -89,7 +89,7 @@ class ShipWiringScreen(private var data: WiringDataPayload) : Screen(Component.t
     override fun isPauseScreen(): Boolean = false
 
     // The whole point is to see the ship
-    override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTicks: Float) {
+    override fun extractBackground(graphics: GuiGraphicsExtractor) {
     }
 
     /** Where a spot on the ship is on the screen, or null if it's behind the camera. */
@@ -130,7 +130,7 @@ class ShipWiringScreen(private var data: WiringDataPayload) : Screen(Component.t
     private fun keyName(key: String): Component =
         if (key.isEmpty()) NO_KEY_TEXT else InputConstants.getKey(key).displayName
 
-    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTicks: Float) {
+    override fun extractRenderState(graphics: GuiGraphicsExtractor) {
         for (button in data.buttons) {
             if (button === dragging) continue
             val from = project(button.pos) ?: continue
@@ -138,7 +138,7 @@ class ShipWiringScreen(private var data: WiringDataPayload) : Screen(Component.t
             line(graphics, from[0], from[1], to[0], to[1], WIRE_COLOR)
         }
         dragging?.let { button ->
-            project(button.pos)?.let { line(graphics, it[0], it[1], mouseX, mouseY, DRAG_COLOR) }
+            project(button.pos)?.let { line(graphics, it[0], it[1], graphics.mouseX(), graphics.mouseY(), DRAG_COLOR) }
         }
 
         for (contact in data.contacts) {
@@ -177,7 +177,7 @@ class ShipWiringScreen(private var data: WiringDataPayload) : Screen(Component.t
             else -> TIP_TEXT
         }
         graphics.centeredText(font, status, width / 2, height - 14, TITLE_COLOR)
-        super.extractRenderState(graphics, mouseX, mouseY, partialTicks)
+        super.extractRenderState(graphics)
     }
 
     private fun dot(graphics: GuiGraphicsExtractor, x: Int, y: Int, radius: Int, color: Int) {

@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.DirectionalBlock
 import net.minecraft.world.level.block.EntityBlock
-import net.minecraft.world.level.block.SoundType
+import net.minecraft.world.level.block.sounds.BlockSoundSets
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityTicker
 import net.minecraft.world.level.block.entity.BlockEntityType
@@ -23,7 +23,7 @@ import org.valkyrienskies.mod.common.blockentity.TestHingeBlockEntity
 import org.valkyrienskies.mod.common.blockentity.TestThrusterBlockEntity
 import org.valkyrienskies.mod.common.getLoadedShipManagingPos
 
-object TestThrusterBlock : DirectionalBlock(vsBlockProperties("test_thruster").strength(10.0f, 1200.0f).sound(SoundType.METAL)), EntityBlock {
+object TestThrusterBlock : DirectionalBlock(vsBlockProperties("test_thruster").strength(10.0f, 1200.0f).sound(BlockSoundSets.METAL)), EntityBlock {
 
     init {
         this.registerDefaultState(this.stateDefinition.any().setValue(BlockStateProperties.POWERED, false).setValue(FACING, Direction.NORTH))

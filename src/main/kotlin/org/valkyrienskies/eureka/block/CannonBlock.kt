@@ -3,6 +3,7 @@ package org.valkyrienskies.eureka.block
 import net.minecraft.core.BlockPos
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.util.RandomSource
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
@@ -100,7 +101,7 @@ class CannonBlock(properties: BlockBehaviour.Properties) : DispenserBlock(proper
         }
     }
 
-    override fun dispenseFrom(level: ServerLevel, state: BlockState, pos: BlockPos) {
+    override fun tick(state: BlockState, level: ServerLevel, pos: BlockPos, random: RandomSource) {
         val cannon = level.getBlockEntity(pos) as? CannonBlockEntity ?: return
         if (!AddedFeatures.cannon) {
             level.levelEvent(DISPENSER_FAIL_EVENT, pos, 0)

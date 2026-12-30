@@ -3,7 +3,6 @@ package org.valkyrienskies.mod.mixin.feature.vs2_alpha_hud;
 import com.google.common.base.Strings;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Hud;
@@ -31,7 +30,7 @@ public class MixinGui {
      * Render the "VS 2 Alpha" text
      */
     @Inject(method = "extractEffects", at = @At("HEAD"))
-    private void preRenderStatusEffectOverlay(final GuiGraphicsExtractor guiGraphics, final DeltaTracker deltaTracker, final CallbackInfo ci) {
+    private void preRenderStatusEffectOverlay(final GuiGraphicsExtractor guiGraphics, final CallbackInfo ci) {
         if (!VSGameConfig.CLIENT.getRenderDebugText()) {
             return;
         }

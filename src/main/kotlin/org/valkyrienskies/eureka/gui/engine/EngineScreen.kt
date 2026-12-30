@@ -1,6 +1,6 @@
 package org.valkyrienskies.eureka.gui.engine
 
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
@@ -36,13 +36,13 @@ class EngineScreen(handler: EngineScreenMenu, playerInventory: Inventory, text: 
 
     private fun updatePauseButton() {
         // An engine that isn't on a ship has nothing to pause
-        pauseButton.visible = menu.hasShipControl != 0 && org.valkyrienskies.mod.common.config.AddedFeatures.pauseAllEngines
+        pauseButton.isVisible = menu.hasShipControl != 0 && org.valkyrienskies.mod.common.config.AddedFeatures.pauseAllEngines
         pauseButton.message = if (menu.enginesPaused != 0) RESUME_TEXT else PAUSE_TEXT
     }
 
     // The texture is 512 so every coord is 2 pixels big
-    override fun extractBackground(guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTicks: Float) {
-        super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks)
+    override fun extractBackground(guiGraphics: GuiGraphicsExtractor) {
+        super.extractBackground(guiGraphics)
         val xP = (width - imageWidth) / 2
         val yP = (height - imageHeight) / 2
 
@@ -59,7 +59,7 @@ class EngineScreen(handler: EngineScreenMenu, playerInventory: Inventory, text: 
         else
             Pair(CONTAINER_X, CONTAINER_Y)
 
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, FIRE_HOLE_X, FIRE_HOLE_Y, (containerX).toFloat(), (containerY).toFloat(), FIRE_HOLE_WIDTH, FIRE_HOLE_HEIGHT, 256, 256)
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, FIRE_HOLE_X, FIRE_HOLE_Y, (containerX).toFloat(), (containerY).toFloat(), FIRE_HOLE_WIDTH, FIRE_HOLE_HEIGHT, 256, 256)
 
         // region COALS
         // Draw the coal
@@ -68,7 +68,7 @@ class EngineScreen(handler: EngineScreenMenu, playerInventory: Inventory, text: 
             fun coal(xC: Int, yC: Int, heightC: Int, mult: Float) {
                 val drop = (t * mult).toInt()
                 val calcY = FIRE_HOLE_HEIGHT - heightC + drop
-                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, FIRE_HOLE_X, FIRE_HOLE_Y + calcY, (xC).toFloat(), (yC).toFloat(), COAL_WIDTH, heightC, 256, 256)
+                guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, FIRE_HOLE_X, FIRE_HOLE_Y + calcY, (xC).toFloat(), (yC).toFloat(), COAL_WIDTH, heightC, 256, 256)
             }
 
             coal(COAL_4_X, COAL_4_Y, COAL_4_HEIGHT, COAL_4_MULT)
@@ -84,14 +84,14 @@ class EngineScreen(handler: EngineScreenMenu, playerInventory: Inventory, text: 
         else
             Pair(GLASS_X, GLASS_Y)
 
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, FIRE_HOLE_X, FIRE_HOLE_Y, (glassX).toFloat(), (glassY).toFloat(), FIRE_HOLE_WIDTH, FIRE_HOLE_HEIGHT, 256, 256)
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, FIRE_HOLE_X, FIRE_HOLE_Y, (glassX).toFloat(), (glassY).toFloat(), FIRE_HOLE_WIDTH, FIRE_HOLE_HEIGHT, 256, 256)
 
         // Draw the inventory
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, 0, 0, (0).toFloat(), (0).toFloat(), imageWidth / 2, imageHeight / 2, 256, 256)
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, 0, 0, (0).toFloat(), (0).toFloat(), imageWidth / 2, imageHeight / 2, 256, 256)
         guiGraphics.pose().popMatrix()
     }
 
-    override fun extractLabels(guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+    override fun extractLabels(guiGraphics: GuiGraphicsExtractor) {
         // super.renderLabels(poseStack, mouseX, mouseY)
     }
 

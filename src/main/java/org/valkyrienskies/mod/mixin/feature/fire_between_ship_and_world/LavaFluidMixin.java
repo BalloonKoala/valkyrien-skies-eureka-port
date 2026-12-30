@@ -16,6 +16,10 @@ import org.valkyrienskies.mod.common.VSGameUtilsKt;
 
 @Mixin(LavaFluid.class)
 public abstract class LavaFluidMixin extends FlowingFluid {
+    private LavaFluidMixin(final Properties properties) {
+        super(properties);
+    }
+
     @Unique
     private boolean isModifyingFireTick = false;
 

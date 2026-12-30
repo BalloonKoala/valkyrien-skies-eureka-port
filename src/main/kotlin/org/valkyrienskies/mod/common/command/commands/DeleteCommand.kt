@@ -1,7 +1,7 @@
 package org.valkyrienskies.mod.common.command.commands
 
-import org.valkyrienskies.mod.util.vsHasPermission
-import com.mojang.brigadier.arguments.BoolArgumentType
+import org.valkyrienskies.mod.util.vsPermission
+import net.minecraft.commands.arguments.BooleanArgument
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import net.minecraft.commands.CommandSourceStack
@@ -20,13 +20,13 @@ object DeleteCommand {
 
     fun register(vs: LiteralArgumentBuilder<CommandSourceStack>) {
         vs.then(literal("delete")
-            .requires{ it.vsHasPermission(VSGameConfig.SERVER.Commands.deleteShipCommandPerms)}
+            .requires(vsPermission { VSGameConfig.SERVER.Commands.deleteShipCommandPerms })
             .then(argument("ships", ShipArgument.ships())
                 .executes {
                     deleteShip(it, ShipArgument.getShips(it, "ships").toList() as List<ServerShip>)
-                }.then(argument("deleteBlocks", BoolArgumentType.bool())
+                }.then(argument("deleteBlocks", BooleanArgument.bool())
                     .executes {
-                        deleteShip(it, ShipArgument.getShips(it, "ships").toList() as List<ServerShip>, BoolArgumentType.getBool(it, "deleteBlocks"))
+                        deleteShip(it, ShipArgument.getShips(it, "ships").toList() as List<ServerShip>, BooleanArgument.getBool(it, "deleteBlocks"))
                     }
                 )
             )

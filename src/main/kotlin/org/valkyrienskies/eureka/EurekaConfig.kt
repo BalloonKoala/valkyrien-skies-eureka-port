@@ -1,7 +1,7 @@
 package org.valkyrienskies.eureka
 
 import net.neoforged.neoforge.common.ModConfigSpec
-import net.neoforged.fml.config.ModConfig
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig
 import org.jetbrains.annotations.ApiStatus
 import org.valkyrienskies.core.internal.config.ConfigEntry
 import org.valkyrienskies.mod.api.config.VSConfigApi

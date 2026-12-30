@@ -209,7 +209,7 @@ public abstract class MixinCamera implements IVSCamera {
     }
 
     @WrapMethod(
-        method = "getFluidInCamera"
+        method = "calculateFogType"
     )
     private FogType redirectGetFluidInCamera(Operation<FogType> original) {
         if (vs$sealedGraceTicks > 0 && ValkyrienSkies.isConnectivityEnabled(true)) {

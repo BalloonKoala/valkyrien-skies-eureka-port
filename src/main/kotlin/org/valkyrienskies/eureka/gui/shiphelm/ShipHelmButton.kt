@@ -1,7 +1,7 @@
 package org.valkyrienskies.eureka.gui.shiphelm
 
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
@@ -17,13 +17,13 @@ class ShipHelmButton(x: Int, y: Int, text: Component, private val font: Font, on
         active = true
     }
 
-    override fun extractContents(guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTicks: Float) {
+    override fun extractContents(guiGraphics: GuiGraphicsExtractor) {
         if (!isHovered) isPressed = false
 
         if (this.isPressed || !this.active) {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ShipHelmScreen.TEXTURE, x, y, (BUTTON_P_X).toFloat(), (BUTTON_P_Y).toFloat(), width, height, 256, 256)
+            guiGraphics.blit(GuiPipeline.TEXTURED, ShipHelmScreen.TEXTURE, x, y, (BUTTON_P_X).toFloat(), (BUTTON_P_Y).toFloat(), width, height, 256, 256)
         } else if (this.isHovered) {
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ShipHelmScreen.TEXTURE, x, y, (BUTTON_H_X).toFloat(), (BUTTON_H_Y).toFloat(), width, height, 256, 256)
+            guiGraphics.blit(GuiPipeline.TEXTURED, ShipHelmScreen.TEXTURE, x, y, (BUTTON_H_X).toFloat(), (BUTTON_H_Y).toFloat(), width, height, 256, 256)
         }
 
         val color = 0xFF404040.toInt()

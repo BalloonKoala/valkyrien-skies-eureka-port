@@ -3,13 +3,11 @@ package org.valkyrienskies.mod.fabric.mixin.feature.water_in_ships_entity;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import it.unimi.dsi.fastutil.objects.ObjectCollection;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
-import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.core.BlockPos;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityFluidInteraction;
@@ -17,10 +15,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.valkyrienskies.mod.api.ValkyrienSkies;
 import org.valkyrienskies.mod.common.VSGameUtilsKt;
 import org.valkyrienskies.mod.common.util.IEntityDraggingInformationProvider;
 
@@ -30,6 +30,10 @@ import org.valkyrienskies.mod.common.util.IEntityDraggingInformationProvider;
  */
 @Mixin(EntityFluidInteraction.class)
 public abstract class MixinEntityFluidInteraction {
+    @Shadow
+    @Final
+    private List<EntityFluidInteraction.Tracker> fluidTrackers;
+
     @Shadow
     private EntityFluidInteraction.Tracker getOrCreateTrackerFor(final Holder<Fluid> fluidType) {
         throw new AssertionError();
@@ -63,17 +67,6 @@ public abstract class MixinEntityFluidInteraction {
 
     @WrapOperation(
         method = "update",
-        at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/ObjectCollection;forEach(Ljava/util/function/Consumer;)V")
-    )
-    private <T> void keepCurrentsInShipContext(final ObjectCollection<T> currents, final Consumer<T> reset,
-        final Operation<Void> original) {
-        if (!inShipContext()) {
-            original.call(currents, reset);
-        }
-    }
-
-    @WrapOperation(
-        method = "update",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getFluidInteractionBox()Lnet/minecraft/world/phys/AABB;")
     )
     private AABB setFluidBoxInShipContext(final Entity entity, final Operation<AABB> original) {
@@ -91,7 +84,14 @@ public abstract class MixinEntityFluidInteraction {
     @WrapMethod(method = "update")
     private boolean collectShipFluid(final Entity entity, final boolean ignoreCurrent, final Operation<Boolean> original) {
         final boolean[] inFluid = {original.call(entity, ignoreCurrent)};
-        if (inShipContext() || ((IEntityDraggingInformationProvider) entity).vs$isInSealedArea()) {
+        if (inShipContext()) {
+            return inFluid[0];
+        }
+        if (((IEntityDraggingInformationProvider) entity).vs$isInSealedArea()) {
+            // The water around the hull isn't inside of it
+            if (ValkyrienSkies.isConnectivityEnabled(entity.level().isClientSide())) {
+                fluidTrackers.removeIf(tracker -> tracker.fluidType.is(FluidTags.WATER));
+            }
             return inFluid[0];
         }
 
@@ -111,6 +111,12 @@ public abstract class MixinEntityFluidInteraction {
         // In the world the water block does this, but only for whoever is at its place in the world
         if (inShipFluid[0] && !level.isClientSide() && entity.isOnFire() && isInFluid(FluidTags.WATER)) {
             entity.clearFire();
+        }
+        // Splashes are drawn at the height of this block, which only makes sense for one in the world
+        for (final EntityFluidInteraction.Tracker tracker : fluidTrackers) {
+            if (tracker.pos != null && VSGameUtilsKt.isBlockInShipyard(level, tracker.pos)) {
+                tracker.pos = null;
+            }
         }
 
         updateEyesInShipFluid(entity, level);

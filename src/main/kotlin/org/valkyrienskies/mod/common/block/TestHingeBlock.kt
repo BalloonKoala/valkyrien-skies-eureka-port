@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.DirectionalBlock
 import net.minecraft.world.level.block.EntityBlock
-import net.minecraft.world.level.block.SoundType
+import net.minecraft.world.level.block.sounds.BlockSoundSets
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityTicker
 import net.minecraft.world.level.block.entity.BlockEntityType
@@ -53,7 +53,7 @@ import kotlin.math.roundToInt
 
 object TestHingeBlock :
     DirectionalBlock(
-        vsBlockProperties("test_hinge").strength(10.0f, 1200.0f).sound(SoundType.METAL)
+        vsBlockProperties("test_hinge").strength(10.0f, 1200.0f).sound(BlockSoundSets.METAL)
     ), EntityBlock, ICopyableBlock {
 
     private val EAST_AABB = box(0.0, 0.0, 0.0, 8.0, 16.0, 16.0)

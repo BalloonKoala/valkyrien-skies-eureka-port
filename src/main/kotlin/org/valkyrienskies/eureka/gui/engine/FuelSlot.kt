@@ -7,7 +7,8 @@ import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import org.valkyrienskies.eureka.registry.FuelRegistry
 
-class FuelSlot(private val level: Level, container: Container, slot: Int, x: Int, y: Int) : Slot(container, slot, x, y) {
+class FuelSlot(private val level: Level, container: Container, slot: Int, x: Int, y: Int) :
+    Slot(container, slot, x, y, Section.FUEL) {
     override fun mayPlace(stack: ItemStack): Boolean {
         return FuelRegistry.INSTANCE.get(level, stack) > 0 || isBucket(stack)
     }

@@ -1,6 +1,6 @@
 package org.valkyrienskies.mod.common.command.commands
 
-import org.valkyrienskies.mod.util.vsHasPermission
+import org.valkyrienskies.mod.util.vsPermission
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
@@ -20,7 +20,7 @@ object RemassCommand {
     fun register(vs: LiteralArgumentBuilder<CommandSourceStack>) {
         vs.then(
             literal("remass")
-                .requires{ it.vsHasPermission(VSGameConfig.SERVER.Commands.remassShipCommandPerms)}.then(
+                .requires(vsPermission { VSGameConfig.SERVER.Commands.remassShipCommandPerms }).then(
                     argument("ships", ShipArgument.ships()).executes {
                         val r = ShipArgument.getShips(it, "ships").toList() as List<ServerShip>
                         var successful = 0

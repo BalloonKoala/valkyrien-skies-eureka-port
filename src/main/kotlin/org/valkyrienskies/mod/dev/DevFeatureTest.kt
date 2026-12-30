@@ -1135,7 +1135,7 @@ object DevFeatureTest {
                     check("cabin $tag cow", animals[0].isInWater == !dry, "in water=${animals[0].isInWater} %.2f high".format(height(animals[0].y, level)))
                 }
                 val c = context.computeOnClient<String, RuntimeException> { mc ->
-                    "in water=${mc.player!!.isInWater} under=${mc.player!!.isUnderWater} fog=${mc.gameRenderer.mainCamera().fluidInCamera}"
+                    "in water=${mc.player!!.isInWater} under=${mc.player!!.isUnderWater} fog=${mc.gameRenderer.mainCamera().fogType}"
                 }
                 check("cabin $tag client", c.startsWith("in water=${!dry} under=${!dry}"), c)
                 DevClientTest.shotOf(context, "water_cabin_$tag")

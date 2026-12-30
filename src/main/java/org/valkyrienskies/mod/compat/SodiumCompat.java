@@ -2,7 +2,6 @@ package org.valkyrienskies.mod.compat;
 
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.textures.GpuSampler;
 import java.util.Iterator;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
@@ -44,7 +43,7 @@ public class SodiumCompat {
     }
 
     public static void vsRenderLayer(RenderSectionManager renderSectionManager, UniformBufferManager uniformBufferManager, ChunkRenderMatrices matrices, TerrainRenderPass pass, double x, double y, double z,
-            FogParameters fogParameters, GpuSampler terrainSampler, RenderPass renderPass, @Nullable OitStage stage, boolean indexedRendering) {
+            FogParameters fogParameters, RenderPass renderPass, @Nullable OitStage stage, boolean waterMask, boolean indexedRendering) {
 
         VSGameEvents.INSTANCE.getShipsStartRenderingSodium().emit(new VSGameEvents.ShipStartRenderEventSodium(
             pass, matrices, x, y, z
@@ -77,12 +76,12 @@ public class SodiumCompat {
                 new ChunkRenderMatrices(matrices.projection(), new Matrix4f(newModelView));
 
             uniforms.setHasUpdatedThisFrame(false);
-            uniformBufferManager.update(newMatrices, shipFog);
+            final CameraTransform camera = new CameraTransform(cameraShipSpace.x(), cameraShipSpace.y(), cameraShipSpace.z());
+            uniformBufferManager.update(newMatrices, shipFog, camera);
 
-            renderSectionManager.getChunkRenderer().render(newMatrices, renderList, pass,
-                new CameraTransform(cameraShipSpace.x(), cameraShipSpace.y(), cameraShipSpace.z()), shipFog,
-                indexedRendering, renderPass, terrainSampler, uniformBufferManager.getUniformBuffer(),
-                uniformBufferManager.getSectionTimeInfo(), stage);
+            renderSectionManager.getChunkRenderer().render(newMatrices, renderList, pass, camera, shipFog,
+                indexedRendering, renderPass, uniformBufferManager.getUniformBuffer(),
+                uniformBufferManager.getSectionTimeInfo(), stage, waterMask);
 
             VSGameEvents.INSTANCE.getPostRenderShipSodium().emit(new ShipRenderEventSodium(pass, matrices, x, y, z, ship, renderList));
         });

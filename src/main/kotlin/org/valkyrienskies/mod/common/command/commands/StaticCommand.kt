@@ -1,7 +1,7 @@
 package org.valkyrienskies.mod.common.command.commands
 
-import org.valkyrienskies.mod.util.vsHasPermission
-import com.mojang.brigadier.arguments.BoolArgumentType
+import org.valkyrienskies.mod.util.vsPermission
+import net.minecraft.commands.arguments.BooleanArgument
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
@@ -19,11 +19,11 @@ object StaticCommand {
     fun register(vs: LiteralArgumentBuilder<CommandSourceStack>) {
         vs.then(
             literal("set-static")
-                .requires{ it.vsHasPermission(VSGameConfig.SERVER.Commands.setStaticShipCommandPerms)}.then(
+                .requires(vsPermission { VSGameConfig.SERVER.Commands.setStaticShipCommandPerms }).then(
                     argument("ships", ShipArgument.ships()).then(
-                        argument("is-static", BoolArgumentType.bool()).executes {
+                        argument("is-static", BooleanArgument.bool()).executes {
                             val r = ShipArgument.getShips(it, "ships").toList() as List<ServerShip>
-                            val isStatic = BoolArgumentType.getBool(it, "is-static")
+                            val isStatic = BooleanArgument.getBool(it, "is-static")
                             r.forEach { ship ->
                                 ship.isStatic = isStatic
                             }

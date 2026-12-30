@@ -17,7 +17,7 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.BaseEntityBlock
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.RenderShape
-import net.minecraft.world.level.block.SoundType
+import net.minecraft.world.level.block.sounds.BlockSoundSets
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityTicker
 import net.minecraft.world.level.block.entity.BlockEntityType
@@ -33,7 +33,7 @@ class EngineBlock : BaseEntityBlock(
     eurekaBlockProperties("engine").mapColor(MapColor.STONE)
         .requiresCorrectToolForDrops()
         .strength(3.5F)
-        .sound(SoundType.STONE)
+        .sound(BlockSoundSets.STONE)
         .lightLevel { state -> if (state.getValue(HEAT) > 0) state.getValue(HEAT) + 9 else 0 }
 ) {
 

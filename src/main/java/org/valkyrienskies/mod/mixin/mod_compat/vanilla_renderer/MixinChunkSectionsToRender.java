@@ -1,12 +1,12 @@
 package org.valkyrienskies.mod.mixin.mod_compat.vanilla_renderer;
 
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import java.util.List;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
+import net.minecraft.client.renderer.oit.OitStage;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -28,11 +28,10 @@ public abstract class MixinChunkSectionsToRender implements ChunkSectionsToRende
 
 
     @Shadow
-    private void renderLayers(final ChunkSectionLayer[] layers, final GpuSampler sampler, final RenderPass renderPass,
-        final GpuTextureView atlas, final GpuTextureView lightmap, final @Nullable RenderPipeline renderPipelineOverride,
-        final @Nullable RenderPipeline renderPipelineOverrideMultidraw) {
-        throw new AssertionError();
-    }
+    public abstract void renderLayers(ChunkSectionLayer[] layers, GpuSampler sampler, RenderPass renderPass,
+        GpuTextureView atlas, GpuTextureView lightmap,
+        ChunkSectionsToRender.@Nullable ImprovedFogTextures improvedFog, boolean wireframe,
+        @Nullable OitStage oitStage, boolean waterMask);
 
     @Override
     public void vs$setShipRenders(final List<ChunkSectionsToRender> shipRenders) {
@@ -41,12 +40,12 @@ public abstract class MixinChunkSectionsToRender implements ChunkSectionsToRende
 
     @Inject(method = "renderLayers", at = @At("TAIL"))
     private void renderShips(final ChunkSectionLayer[] layers, final GpuSampler sampler, final RenderPass renderPass,
-        final GpuTextureView atlas, final GpuTextureView lightmap, final @Nullable RenderPipeline renderPipelineOverride,
-        final @Nullable RenderPipeline renderPipelineOverrideMultidraw, final CallbackInfo ci) {
+        final GpuTextureView atlas, final GpuTextureView lightmap,
+        final ChunkSectionsToRender.@Nullable ImprovedFogTextures improvedFog, final boolean wireframe,
+        final @Nullable OitStage oitStage, final boolean waterMask, final CallbackInfo ci) {
         for (final ChunkSectionsToRender ship : vs$shipRenders) {
             try {
-                ((MixinChunkSectionsToRender) (Object) ship).renderLayers(layers, sampler, renderPass, atlas, lightmap,
-                    renderPipelineOverride, renderPipelineOverrideMultidraw);
+                ship.renderLayers(layers, sampler, renderPass, atlas, lightmap, improvedFog, wireframe, oitStage, waterMask);
             } catch (final IllegalStateException e) {
                 // A ship that can't be drawn this frame is left out, the game keeps going
                 ShipRenderProblems.report("Couldn't draw a ship", e);

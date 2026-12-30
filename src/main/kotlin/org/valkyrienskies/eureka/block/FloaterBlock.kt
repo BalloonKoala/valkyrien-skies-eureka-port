@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.LevelAccessor
 import net.minecraft.world.level.block.Block
-import net.minecraft.world.level.block.SoundType
+import net.minecraft.world.level.block.sounds.BlockSoundSets
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.StateDefinition
 import net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER
@@ -25,7 +25,7 @@ import org.valkyrienskies.mod.common.getShipObjectManagingPos
 
 class FloaterBlock : Block(
     eurekaBlockProperties("floater").mapColor(MapColor.WOOD)
-        .sound(SoundType.WOOL).strength(1.0f, 2.0f)
+        .sound(BlockSoundSets.WOOL).strength(1.0f, 2.0f)
 ), BlockRemovalListener {
     init {
         registerDefaultState(defaultBlockState().setValue(POWER, 0))

@@ -1,7 +1,7 @@
 package org.valkyrienskies.eureka.gui.shiphelm
 
 import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.gui.GuiPipeline
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
@@ -81,18 +81,18 @@ class ShipHelmScreen(handler: ShipHelmScreenMenu, playerInventory: Inventory, te
         alignButton.active = disassembleButton.active
         wiringButton.active = isLookingAtShip
         // Turned off in added-features.toml
-        wiringButton.visible = org.valkyrienskies.mod.common.config.AddedFeatures.wiringScreen
+        wiringButton.isVisible = org.valkyrienskies.mod.common.config.AddedFeatures.wiringScreen
     }
 
-    override fun extractBackground(guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTicks: Float) {
-        super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks)
+    override fun extractBackground(guiGraphics: GuiGraphicsExtractor) {
+        super.extractBackground(guiGraphics)
         updateButtons()
         val x = (width - imageWidth) / 2
         val y = (height - imageHeight) / 2
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, (0).toFloat(), (0).toFloat(), imageWidth, imageHeight, 256, 256)
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE, x, y, (0).toFloat(), (0).toFloat(), imageWidth, imageHeight, 256, 256)
     }
 
-    override fun extractLabels(guiGraphics: GuiGraphicsExtractor, i: Int, j: Int) {
+    override fun extractLabels(guiGraphics: GuiGraphicsExtractor) {
         if (this.menu.aligning) {
             alignButton.message = ALIGNING_TEXT
             alignButton.active = false

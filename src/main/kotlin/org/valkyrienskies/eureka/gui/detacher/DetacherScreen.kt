@@ -25,8 +25,8 @@ class DetacherScreen(handler: DetacherMenu, playerInventory: Inventory, text: Co
         if (!isDragging) slider.show(menu.pushHalfBlocks)
     }
 
-    override fun extractBackground(guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTicks: Float) {
-        super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks)
+    override fun extractBackground(guiGraphics: GuiGraphicsExtractor) {
+        super.extractBackground(guiGraphics)
         guiGraphics.fill(leftPos - 1, topPos - 1, leftPos + imageWidth + 1, topPos + imageHeight + 1, BORDER_COLOR)
         guiGraphics.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, PANEL_COLOR)
         // The red face, like on the block
@@ -37,7 +37,7 @@ class DetacherScreen(handler: DetacherMenu, playerInventory: Inventory, text: Co
         guiGraphics.fill(cx - 4, cy - 4, cx + 4, cy + 4, RED_COLOR)
     }
 
-    override fun extractLabels(guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
+    override fun extractLabels(guiGraphics: GuiGraphicsExtractor) {
         guiGraphics.centeredText(font, title, imageWidth / 2, TITLE_Y, TITLE_COLOR)
         guiGraphics.centeredText(font, HELP_TEXT, imageWidth / 2, HELP_Y, HELP_COLOR)
         guiGraphics.centeredText(font, HELP_TEXT_2, imageWidth / 2, HELP_Y + 10, HELP_COLOR)

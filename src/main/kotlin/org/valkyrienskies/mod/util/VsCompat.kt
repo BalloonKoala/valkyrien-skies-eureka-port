@@ -1,5 +1,10 @@
 package org.valkyrienskies.mod.util
 
+import net.minecraft.server.permissions.PermissionSetSupplier
+import net.minecraft.server.permissions.PermissionSet
+import net.minecraft.server.permissions.PermissionProviderCheck
+import net.minecraft.server.permissions.PermissionCheck
+import com.mojang.serialization.MapCodec
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.Identifier
 import net.minecraft.resources.ResourceKey
@@ -41,8 +46,20 @@ fun Player.vsSendMessage(message: Component) {
 }
 
 /** The old numeric `CommandSourceStack.hasPermission(level)`. */
-fun CommandSourceStack.vsHasPermission(level: Int): Boolean =
-    permissions().hasPermission(Permission.HasCommandLevel(PermissionLevel.byId(level)))
+fun <T : PermissionSetSupplier> vsPermission(level: () -> Int): PermissionProviderCheck<T> =
+    PermissionProviderCheck(ConfiguredLevel(level))
+
+/** A command level that is looked up in the config every time, since 26.4 commands only take the game's own kind of check. */
+private class ConfiguredLevel(private val level: () -> Int) : PermissionCheck {
+    private val now get() = Permission.HasCommandLevel(PermissionLevel.byId(level()))
+
+    override fun check(source: PermissionSet) = source.hasPermission(now)
+
+    override fun codec(): MapCodec<out PermissionCheck> = PermissionCheck.Require.MAP_CODEC.xmap(
+        { require -> ConfiguredLevel { ((require.permission as? Permission.HasCommandLevel)?.level ?: PermissionLevel.OWNERS).id() } },
+        { PermissionCheck.Require(it.now) }
+    )
+}
 
 /** The old numeric `Player.hasPermissions(level)`. */
 fun Player.vsHasPermissions(level: Int): Boolean =

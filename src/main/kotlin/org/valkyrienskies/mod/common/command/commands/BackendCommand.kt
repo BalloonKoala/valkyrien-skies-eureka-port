@@ -1,7 +1,7 @@
 package org.valkyrienskies.mod.common.command.commands
 
-import org.valkyrienskies.mod.util.vsHasPermission
-import com.mojang.brigadier.arguments.IntegerArgumentType
+import org.valkyrienskies.mod.util.vsPermission
+import net.minecraft.commands.arguments.IntegerArgument
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
@@ -23,7 +23,7 @@ object BackendCommand {
 
     fun register(vs: LiteralArgumentBuilder<CommandSourceStack>) {
         vs.then(literal("backend")
-            .requires{ it.vsHasPermission(VSGameConfig.SERVER.Commands.changeBackendCommandPerms)}
+            .requires(vsPermission { VSGameConfig.SERVER.Commands.changeBackendCommandPerms })
             .then(literal("engine")
                 .then(literal("krunch")
                     .executes {
@@ -88,9 +88,9 @@ object BackendCommand {
                 }
             )
             .then(literal("lodDetail")
-                .then(argument("amount", IntegerArgumentType.integer(-1))
+                .then(argument("amount", IntegerArgument.integer(-1))
                     .executes {
-                        var amount = IntegerArgumentType.getInteger(it, "amount")
+                        var amount = IntegerArgument.getInteger(it, "amount")
                         VSCoreConfig.SERVER.physics.lodDetail = amount
                         (VSConfigUpdater.forgeConfigValuesMap.get("lodDetail") as ModConfigSpec.ConfigValue<Int>).set(amount)
 

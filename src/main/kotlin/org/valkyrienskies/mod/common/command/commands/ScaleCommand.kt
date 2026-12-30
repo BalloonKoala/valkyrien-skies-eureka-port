@@ -1,7 +1,7 @@
 package org.valkyrienskies.mod.common.command.commands
 
-import org.valkyrienskies.mod.util.vsHasPermission
-import com.mojang.brigadier.arguments.DoubleArgumentType
+import org.valkyrienskies.mod.util.vsPermission
+import net.minecraft.commands.arguments.DoubleArgument
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
@@ -17,14 +17,14 @@ object ScaleCommand {
     fun register(vs: LiteralArgumentBuilder<CommandSourceStack>) {
         vs.then(
             literal("scale")
-                .requires{ it.vsHasPermission(VSGameConfig.SERVER.Commands.scaleShipCommandPerms)}.then(
+                .requires(vsPermission { VSGameConfig.SERVER.Commands.scaleShipCommandPerms }).then(
                     argument("ship", ShipArgument.ships())
-                        .then(argument("newScale", DoubleArgumentType.doubleArg(0.001))
+                        .then(argument("newScale", DoubleArgument.doubleArg(0.001))
                             .executes {
                                 vsCore.scaleShip(
                                     it.source.shipWorld as ServerShipWorld,
                                     ShipArgument.getShip(it, "ship") as ServerShip,
-                                    DoubleArgumentType.getDouble(it, "newScale")
+                                    DoubleArgument.getDouble(it, "newScale")
                                 )
                                 1
                             }

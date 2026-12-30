@@ -2,7 +2,7 @@ package org.valkyrienskies.eureka.blockentity
 
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
-import net.minecraft.core.HolderLookup
+import net.minecraft.core.HolderGetter
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.Packet
@@ -83,7 +83,7 @@ class CannonBlockEntity(pos: BlockPos, state: BlockState) :
     // Cannons only fire cannonballs
     override fun canPlaceItem(slot: Int, stack: ItemStack): Boolean = isAmmo(stack)
 
-    private val facing: Direction get() = blockState.getValueOrElse(DispenserBlock.FACING, Direction.NORTH)
+    private val facing: Direction get() = blockState.getValueOrElse(DispenserBlock.FACING, Direction.NORTH) ?: Direction.NORTH
 
     /** Minecraft's yaw of the barrel, on the ship if the cannon is on one. */
     val yaw: Float
@@ -185,7 +185,7 @@ class CannonBlockEntity(pos: BlockPos, state: BlockState) :
     }
 
     // Clients only need the aim to draw the barrel, not the TNT inside
-    override fun getUpdateTag(registries: HolderLookup.Provider): CompoundTag = CompoundTag().apply {
+    override fun getUpdateTag(registries: HolderGetter.Provider): CompoundTag = CompoundTag().apply {
         if (hasAim) {
             putFloat(TURN_TAG, turn)
             putFloat(TILT_TAG, tilt)

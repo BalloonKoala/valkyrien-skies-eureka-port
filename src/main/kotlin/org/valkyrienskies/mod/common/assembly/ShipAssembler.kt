@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate
 import org.joml.Quaterniond
 import org.joml.RoundingMode
 import org.joml.Vector3d
@@ -47,6 +46,8 @@ import org.valkyrienskies.mod.common.util.toJOMLD
 import org.valkyrienskies.mod.common.vsCore
 import org.valkyrienskies.mod.common.yRange
 import org.valkyrienskies.mod.util.AIR
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate
+import org.valkyrienskies.mod.mixin.feature.structure_template.StructureTemplateInvoker
 import org.valkyrienskies.mod.util.StructureTemplateFillFromVoxelSet
 import org.valkyrienskies.mod.util.logger
 
@@ -197,7 +198,7 @@ object ShipAssembler {
         // ========== Copy Blocks
         VSAssemblyEvents.beforeCopy.emit(VSAssemblyEvents.BeforeCopy(level, oldMin, oldMax, fromCenter, fromShip, blocks, eventData))
 
-        val template = StructureTemplate()
+        val template = StructureTemplateInvoker.`vs$create`()
         template as StructureTemplateFillFromVoxelSet
         template.`vs$fillFromVoxelSet`(
             level, blocks,

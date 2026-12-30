@@ -576,7 +576,7 @@ object DevConfigTest {
             context.waitTicks(10)
             val visible = context.computeOnClient<Boolean, RuntimeException> { mc ->
                 mc.gui.screen()?.children()?.filterIsInstance<net.minecraft.client.gui.components.Button>()
-                    ?.any { it.visible && (it.message.contents as? TranslatableContents)?.key == "gui.vs_eureka.wiring" } == true
+                    ?.any { it.isVisible && (it.message.contents as? TranslatableContents)?.key == "gui.vs_eureka.wiring" } == true
             }
             check("helm.wiringScreen=$on button", visible == on, "Wiring button shown=$visible (helm at ${"%.0f %.0f".format(world.x, world.z)})")
             closeScreen(context)
@@ -823,7 +823,9 @@ object DevConfigTest {
             set(context, server, "world.buildCommands", on)
             reload(context, server)
             val there = server.computeOnServer<Boolean, RuntimeException> { s ->
-                s.commands.dispatcher.root.getChild("vs")?.getChild("build") != null
+                val dispatcher = net.minecraft.commands.CommandBox::class.java.getDeclaredField("dispatcher")
+                    .apply { isAccessible = true }.get(s.commands.parseBox()) as com.mojang.brigadier.CommandDispatcher<*>
+                dispatcher.root.getChild("vs")?.getChild("build") != null
             }
             check("world.buildCommands=$on", there == on, "/vs build there=$there")
         }

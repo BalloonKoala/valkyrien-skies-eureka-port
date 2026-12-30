@@ -1,12 +1,12 @@
 package org.valkyrienskies.mod.fabric.common
 
-import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry
-import fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents
+import fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry
+import fuzs.forgeconfigapiport.fabric.api.v6.ModConfigEvents
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry
+import org.valkyrienskies.mod.client.ClientRegistration
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents
@@ -31,7 +31,7 @@ import net.minecraft.world.item.CreativeModeTabs
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Item.Properties
 import net.minecraft.world.level.block.Block
-import net.neoforged.fml.config.ModConfig
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig
 import net.neoforged.neoforge.common.ModConfigSpec
 import org.valkyrienskies.mod.client.EmptyRenderer
 import org.valkyrienskies.mod.client.VSPhysicsEntityModel
@@ -91,11 +91,12 @@ class ValkyrienSkiesModFabric : ModInitializer {
 
         org.valkyrienskies.mod.common.world.ShipTerrainTickets.register()
         org.valkyrienskies.mod.common.config.AddedFeaturesSetup.register()
+        VSCommands.registerArguments()
 
         ConfigRegistry.INSTANCE.apply {
-            register(ValkyrienSkiesMod.MOD_ID, ModConfig.Type.SERVER, VSConfigUpdater.CORE_SERVER_SPEC, "valkyrienskies/vs-core-server.toml")
-            register(ValkyrienSkiesMod.MOD_ID, ModConfig.Type.SERVER, VSConfigUpdater.SERVER_SPEC, "valkyrienskies/valkyrienskies-server.toml")
-            register(ValkyrienSkiesMod.MOD_ID, ModConfig.Type.COMMON, VSConfigUpdater.COMMON_SPEC, "valkyrienskies/valkyrienskies-common.toml")
+            register(ValkyrienSkiesMod.MOD_ID, ModConfig.Type.SYNCED, VSConfigUpdater.CORE_SERVER_SPEC, "valkyrienskies/vs-core-server.toml")
+            register(ValkyrienSkiesMod.MOD_ID, ModConfig.Type.SYNCED, VSConfigUpdater.SERVER_SPEC, "valkyrienskies/valkyrienskies-server.toml")
+            register(ValkyrienSkiesMod.MOD_ID, ModConfig.Type.LOCAL, VSConfigUpdater.COMMON_SPEC, "valkyrienskies/valkyrienskies-common.toml")
             register(ValkyrienSkiesMod.MOD_ID, ModConfig.Type.CLIENT, VSConfigUpdater.CLIENT_SPEC, "valkyrienskies/valkyrienskies-client.toml")
         }
 
@@ -165,8 +166,6 @@ class ValkyrienSkiesModFabric : ModInitializer {
         val isClient = FabricLoader.getInstance().environmentType == EnvType.CLIENT
 
         ValkyrienSkiesMod.init()
-
-        if (isClient) onInitializeClient()
 
         registerBlockAndItem("test_chair", ValkyrienSkiesMod.TEST_CHAIR)
         registerBlockAndItem("test_hinge", ValkyrienSkiesMod.TEST_HINGE)
@@ -302,6 +301,9 @@ class ValkyrienSkiesModFabric : ModInitializer {
             VSGameEvents.tagsAreLoaded.emit(Unit)
         }
 
+        // Renderers go by the registered name of their entity, so this has to come after the registering
+        if (isClient) onInitializeClient()
+
         if (System.getProperty("vs.selfTest") != null) {
             Class.forName("org.valkyrienskies.mod.dev.DevSelfTest").getMethod("install").invoke(null)
         }
@@ -313,9 +315,10 @@ class ValkyrienSkiesModFabric : ModInitializer {
      */
     private fun onInitializeClient() {
         org.valkyrienskies.mod.client.config.AddedFeaturesClient.register()
+        org.valkyrienskies.mod.client.VSDebugScreenEntries.register()
 
         // Register the ship mounting entity renderer
-        EntityRendererRegistry.register(
+        ClientRegistration.entityRenderer(
             ValkyrienSkiesMod.SHIP_MOUNTING_ENTITY_TYPE
         ) { context: Context ->
             EmptyRenderer(
@@ -323,7 +326,7 @@ class ValkyrienSkiesModFabric : ModInitializer {
             )
         }
 
-        EntityRendererRegistry.register(
+        ClientRegistration.entityRenderer(
             ValkyrienSkiesMod.PHYSICS_ENTITY_TYPE
         ) { context: Context ->
             VSPhysicsEntityRenderer<VSPhysicsEntity>(

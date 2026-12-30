@@ -48,9 +48,6 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
     public abstract void setPos(Vec3 arg);
 
     @Shadow
-    public abstract boolean is(Entity arg);
-
-    @Shadow
     public abstract boolean isLocalInstanceAuthoritative();
 
     @Shadow

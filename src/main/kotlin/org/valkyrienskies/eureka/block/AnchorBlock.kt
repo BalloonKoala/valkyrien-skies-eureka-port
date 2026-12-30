@@ -10,7 +10,7 @@ import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.HorizontalDirectionalBlock
-import net.minecraft.world.level.block.SoundType
+import net.minecraft.world.level.block.sounds.BlockSoundSets
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.StateDefinition
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
@@ -26,7 +26,7 @@ import org.valkyrienskies.mod.common.getLoadedShipManagingPos
 import org.valkyrienskies.mod.common.getShipManagingPos
 
 class AnchorBlock :
-    HorizontalDirectionalBlock(eurekaBlockProperties("anchor").mapColor(MapColor.METAL).strength(5.0f, 6.0f).sound(SoundType.ANVIL)), BlockRemovalListener {
+    HorizontalDirectionalBlock(eurekaBlockProperties("anchor").mapColor(MapColor.METAL).strength(5.0f, 6.0f).sound(BlockSoundSets.ANVIL)), BlockRemovalListener {
 
 
     val ANCHOR_BOTTOM = RotShapes.box(2.0, 2.0, 14.0, 14.0, 4.0, 16.0)

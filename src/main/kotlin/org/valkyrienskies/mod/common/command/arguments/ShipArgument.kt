@@ -7,31 +7,30 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
+import com.mojang.serialization.Codec
 import net.minecraft.commands.CommandSourceStack
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.arguments.SerializableArgument
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.network.chat.Component
+import net.minecraft.network.codec.ByteBufCodecs
 import org.valkyrienskies.core.api.ships.Ship
 import org.valkyrienskies.mod.common.command.shipWorld
 import java.util.concurrent.CompletableFuture
 
-open class ShipArgument private constructor(val selectorOnly: Boolean) : ArgumentType<ShipSelector> {
+open class ShipArgument private constructor(val selectorOnly: Boolean) : SerializableArgument.ContextFree<ShipSelector> {
     private val EXAMPLES = listOf("the-mogus", "@v", "@v[slug=the-mogus]")
 
-    /**
-     * In vanilla, the only classes [S] will be are impls of [SharedSuggestionProvider].
-     * Another mod might violate this, but hopefully null checks will handle it
-     */
-    override fun <S : Any> listSuggestions(
-        context: CommandContext<S>, builder: SuggestionsBuilder
+    override fun type(): SerializableArgument.Type<ShipArgument> = TYPE
+
+    override fun listSuggestions(
+        context: CommandContext<out SuggestionContext>, builder: SuggestionsBuilder
     ): CompletableFuture<Suggestions> {
         val reader = StringReader(builder.input)
         reader.cursor = builder.start
 
         val startsWithAt = reader.canRead() && reader.peek() == '@'
 
-        // If context.source isn't an impl of SharedSuggestionProvider,
-        // and is null, the parser will just not suggest anything
-        val parser = ShipArgumentParser(context.source as? SharedSuggestionProvider, selectorOnly)
+        val parser = ShipArgumentParser(context.source, selectorOnly)
 
         try {
             parser.parse(reader, true)
@@ -55,11 +54,16 @@ open class ShipArgument private constructor(val selectorOnly: Boolean) : Argumen
 
     companion object {
 
-        @JvmStatic
-        fun selectorOnly(): ShipArgument = ShipArgument(true)
+        val TYPE: SerializableArgument.Type<ShipArgument> = SerializableArgument.Type(
+            Codec.BOOL.fieldOf("selectorOnly").xmap({ ShipArgument(it) }, { it.selectorOnly }),
+            ByteBufCodecs.BOOL.map({ ShipArgument(it) }, { it.selectorOnly })
+        )
 
         @JvmStatic
-        fun ships(): ShipArgument = ShipArgument(false)
+        fun selectorOnly(): ArgumentType<ShipSelector> = ShipArgument(true).toBrigadier()
+
+        @JvmStatic
+        fun ships(): ArgumentType<ShipSelector> = ShipArgument(false).toBrigadier()
 
         /**
          * @return Can return either a loaded ship or an unloaded ship

@@ -1,7 +1,7 @@
 package org.valkyrienskies.eureka.fabric;
 
-import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
-import fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents;
+import fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry;
+import fuzs.forgeconfigapiport.fabric.api.v6.ModConfigEvents;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -13,14 +13,13 @@ import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
-import net.minecraft.client.renderer.entity.EntityRenderers;
+import org.valkyrienskies.mod.client.ClientRegistration;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.neoforged.fml.config.ModConfig;
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig;
 import org.valkyrienskies.eureka.EurekaBlockEntities;
 import org.valkyrienskies.eureka.EurekaConfig;
 import org.valkyrienskies.eureka.EurekaItems;
@@ -45,7 +44,7 @@ public class EurekaModFabric implements ModInitializer {
 
         new FuelRegistryImpl();
 
-        ConfigRegistry.INSTANCE.register(EurekaMod.MOD_ID, ModConfig.Type.SERVER, EurekaConfig.INSTANCE.getEUREKA_SPEC(), "valkyrienskies/vs_eureka.toml");
+        ConfigRegistry.INSTANCE.register(EurekaMod.MOD_ID, ModConfig.Type.SYNCED, EurekaConfig.INSTANCE.getEUREKA_SPEC(), "valkyrienskies/vs_eureka.toml");
         ModConfigEvents.loading(EurekaMod.MOD_ID).register(EurekaConfig.INSTANCE::update);
         ModConfigEvents.reloading(EurekaMod.MOD_ID).register(EurekaConfig.INSTANCE::update);
 
@@ -60,18 +59,18 @@ public class EurekaModFabric implements ModInitializer {
         @Override
         public void onInitializeClient() {
             EurekaMod.initClient();
-            EntityRenderers.register(EurekaEntities.INSTANCE.getCANNONBALL().get(), ThrownItemRenderer::new);
-            BlockEntityRenderers.register(
+            ClientRegistration.entityRenderer(EurekaEntities.INSTANCE.getCANNONBALL().get(), ThrownItemRenderer::new);
+            ClientRegistration.blockEntityRenderer(
                     EurekaBlockEntities.INSTANCE.getSHIP_HELM().get(),
                     ShipHelmBlockEntityRenderer::new
             );
 
-            BlockEntityRenderers.register(
+            ClientRegistration.blockEntityRenderer(
                     EurekaBlockEntities.INSTANCE.getCANNON().get(),
                     CannonBlockEntityRenderer::new
             );
 
-            BlockEntityRenderers.register(
+            ClientRegistration.blockEntityRenderer(
                     EurekaBlockEntities.INSTANCE.getDETACHER().get(),
                     org.valkyrienskies.eureka.blockentity.renderer.DetacherBlockEntityRenderer::new
             );

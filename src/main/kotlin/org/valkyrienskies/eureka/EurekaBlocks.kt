@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.ButtonBlock
 import net.minecraft.world.level.block.FireBlock
-import net.minecraft.world.level.block.SoundType
+import net.minecraft.world.level.block.sounds.BlockSoundSets
 import net.minecraft.world.level.block.state.BlockBehaviour
 import net.minecraft.world.level.block.state.properties.BlockSetType
 import net.minecraft.world.level.material.MapColor
@@ -37,7 +37,7 @@ object EurekaBlocks {
         CannonBlock(
             // Not a conductor, or the pulse of one cannon's button would carry over to the cannon next to it
             eurekaBlockProperties("cannon").mapColor(MapColor.STONE).strength(3.5F).requiresCorrectToolForDrops()
-                .sound(SoundType.STONE).isRedstoneConductor { _, _, _ -> false }
+                .sound(BlockSoundSets.STONE).isRedstoneConductor { _, _, _ -> false }
                 // The model doesn't fill the block, blocks around it have to keep their faces
                 .noOcclusion()
         )
@@ -46,13 +46,13 @@ object EurekaBlocks {
         DetacherBlock(
             // Not a conductor, like a cannon, so a button on it doesn't set off what's next to it
             eurekaBlockProperties("detacher").mapColor(MapColor.COLOR_BLACK).strength(3.5F).requiresCorrectToolForDrops()
-                .sound(SoundType.NETHERITE_BLOCK).isRedstoneConductor { _, _, _ -> false }
+                .sound(BlockSoundSets.NETHERITE_BLOCK).isRedstoneConductor { _, _, _ -> false }
         )
     }
     val ELECTRIC_WEIGHT = BLOCKS.register("electric_weight") {
         org.valkyrienskies.eureka.block.ElectricWeightBlock(
             eurekaBlockProperties("electric_weight").mapColor(MapColor.METAL).strength(5.0F).requiresCorrectToolForDrops()
-                .sound(SoundType.COPPER).lightLevel { if (it.getValue(BlockStateProperties.LIT)) 12 else 0 }
+                .sound(BlockSoundSets.COPPER).lightLevel { if (it.getValue(BlockStateProperties.LIT)) 12 else 0 }
         )
     }
     val ENGINE = BLOCKS.register("engine", ::EngineBlock)
@@ -60,15 +60,15 @@ object EurekaBlocks {
     val BALLAST = BLOCKS.register("ballast", ::BallastBlock)
 
     val WIRELESS_BUTTONS = listOf(
-        "oak" to BlockSetType.OAK,
-        "spruce" to BlockSetType.SPRUCE,
-        "birch" to BlockSetType.BIRCH,
-        "jungle" to BlockSetType.JUNGLE,
-        "acacia" to BlockSetType.ACACIA,
-        "dark_oak" to BlockSetType.DARK_OAK,
-        "mangrove" to BlockSetType.MANGROVE,
+        "oak" to BlockSetType.DEFAULT_WOOD,
+        "spruce" to BlockSetType.DEFAULT_WOOD,
+        "birch" to BlockSetType.DEFAULT_WOOD,
+        "jungle" to BlockSetType.DEFAULT_WOOD,
+        "acacia" to BlockSetType.DEFAULT_WOOD,
+        "dark_oak" to BlockSetType.DEFAULT_WOOD,
+        "mangrove" to BlockSetType.DEFAULT_WOOD,
         "cherry" to BlockSetType.CHERRY,
-        "pale_oak" to BlockSetType.PALE_OAK,
+        "pale_oak" to BlockSetType.DEFAULT_WOOD,
         "bamboo" to BlockSetType.BAMBOO,
         "crimson" to BlockSetType.CRIMSON,
         "warped" to BlockSetType.WARPED
@@ -86,49 +86,49 @@ object EurekaBlocks {
     // region Ship Helms
     val OAK_SHIP_HELM = BLOCKS.register("oak_ship_helm") {
         ShipHelmBlock(
-            eurekaBlockProperties("oak_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD),
+            eurekaBlockProperties("oak_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(BlockSoundSets.WOOD),
             WoodType.OAK
         )
     }
     val SPRUCE_SHIP_HELM = BLOCKS.register("spruce_ship_helm") {
         ShipHelmBlock(
-            eurekaBlockProperties("spruce_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD),
+            eurekaBlockProperties("spruce_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(BlockSoundSets.WOOD),
             WoodType.SPRUCE
         )
     }
     val BIRCH_SHIP_HELM = BLOCKS.register("birch_ship_helm") {
         ShipHelmBlock(
-            eurekaBlockProperties("birch_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD),
+            eurekaBlockProperties("birch_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(BlockSoundSets.WOOD),
             WoodType.BIRCH
         )
     }
     val JUNGLE_SHIP_HELM = BLOCKS.register("jungle_ship_helm") {
         ShipHelmBlock(
-            eurekaBlockProperties("jungle_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD),
+            eurekaBlockProperties("jungle_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(BlockSoundSets.WOOD),
             WoodType.JUNGLE
         )
     }
     val ACACIA_SHIP_HELM = BLOCKS.register("acacia_ship_helm") {
         ShipHelmBlock(
-            eurekaBlockProperties("acacia_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD),
+            eurekaBlockProperties("acacia_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(BlockSoundSets.WOOD),
             WoodType.ACACIA
         )
     }
     val DARK_OAK_SHIP_HELM = BLOCKS.register("dark_oak_ship_helm") {
         ShipHelmBlock(
-            eurekaBlockProperties("dark_oak_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD),
+            eurekaBlockProperties("dark_oak_ship_helm").mapColor(MapColor.WOOD).strength(2.5F).sound(BlockSoundSets.WOOD),
             WoodType.DARK_OAK
         )
     }
     val CRIMSON_SHIP_HELM = BLOCKS.register("crimson_ship_helm") {
         ShipHelmBlock(
-            eurekaBlockProperties("crimson_ship_helm").mapColor(MapColor.NETHER).strength(2.5F).sound(SoundType.STEM),
+            eurekaBlockProperties("crimson_ship_helm").mapColor(MapColor.NETHER).strength(2.5F).sound(BlockSoundSets.STEM),
             WoodType.CRIMSON
         )
     }
     val WARPED_SHIP_HELM = BLOCKS.register("warped_ship_helm") {
         ShipHelmBlock(
-            eurekaBlockProperties("warped_ship_helm").mapColor(MapColor.NETHER).strength(2.5F).sound(SoundType.STEM),
+            eurekaBlockProperties("warped_ship_helm").mapColor(MapColor.NETHER).strength(2.5F).sound(BlockSoundSets.STEM),
             WoodType.WARPED
         )
     }
@@ -137,87 +137,87 @@ object EurekaBlocks {
     // region Balloons
     val BALLOON = BLOCKS.register("balloon") {
         BalloonBlock(
-            eurekaBlockProperties("balloon").mapColor(MapColor.WOOL).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("balloon").mapColor(MapColor.WOOL).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val WHITE_BALLOON = BLOCKS.register("white_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("white_balloon").mapColor(MapColor.SNOW).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("white_balloon").mapColor(MapColor.SNOW).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val LIGHT_GRAY_BALLOON = BLOCKS.register("light_gray_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("light_gray_balloon").mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("light_gray_balloon").mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val GRAY_BALLOON = BLOCKS.register("gray_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("gray_balloon").mapColor(MapColor.COLOR_GRAY).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("gray_balloon").mapColor(MapColor.COLOR_GRAY).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val BLACK_BALLOON = BLOCKS.register("black_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("black_balloon").mapColor(MapColor.COLOR_BLACK).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("black_balloon").mapColor(MapColor.COLOR_BLACK).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val RED_BALLOON = BLOCKS.register("red_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("red_balloon").mapColor(MapColor.COLOR_RED).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("red_balloon").mapColor(MapColor.COLOR_RED).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val ORANGE_BALLOON = BLOCKS.register("orange_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("orange_balloon").mapColor(MapColor.COLOR_ORANGE).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("orange_balloon").mapColor(MapColor.COLOR_ORANGE).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val YELLOW_BALLOON = BLOCKS.register("yellow_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("yellow_balloon").mapColor(MapColor.COLOR_YELLOW).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("yellow_balloon").mapColor(MapColor.COLOR_YELLOW).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val LIME_BALLOON = BLOCKS.register("lime_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("lime_balloon").mapColor(MapColor.COLOR_LIGHT_GREEN).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("lime_balloon").mapColor(MapColor.COLOR_LIGHT_GREEN).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val GREEN_BALLOON = BLOCKS.register("green_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("green_balloon").mapColor(MapColor.COLOR_GREEN).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("green_balloon").mapColor(MapColor.COLOR_GREEN).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val LIGHT_BLUE_BALLOON = BLOCKS.register("light_blue_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("light_blue_balloon").mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("light_blue_balloon").mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val CYAN_BALLOON = BLOCKS.register("cyan_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("cyan_balloon").mapColor(MapColor.COLOR_CYAN).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("cyan_balloon").mapColor(MapColor.COLOR_CYAN).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val BLUE_BALLOON = BLOCKS.register("blue_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("blue_balloon").mapColor(MapColor.COLOR_BLUE).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("blue_balloon").mapColor(MapColor.COLOR_BLUE).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val PURPLE_BALLOON = BLOCKS.register("purple_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("purple_balloon").mapColor(MapColor.COLOR_PURPLE).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("purple_balloon").mapColor(MapColor.COLOR_PURPLE).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val MAGENTA_BALLOON = BLOCKS.register("magenta_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("magenta_balloon").mapColor(MapColor.COLOR_MAGENTA).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("magenta_balloon").mapColor(MapColor.COLOR_MAGENTA).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val PINK_BALLOON = BLOCKS.register("pink_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("pink_balloon").mapColor(MapColor.COLOR_PINK).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("pink_balloon").mapColor(MapColor.COLOR_PINK).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     val BROWN_BALLOON = BLOCKS.register("brown_balloon") {
         BalloonBlock(
-            eurekaBlockProperties("brown_balloon").mapColor(MapColor.COLOR_BROWN).strength(0.8F).sound(SoundType.WOOL)
+            eurekaBlockProperties("brown_balloon").mapColor(MapColor.COLOR_BROWN).strength(0.8F).sound(BlockSoundSets.WOOL)
         )
     }
     // endregion

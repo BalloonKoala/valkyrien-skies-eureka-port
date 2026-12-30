@@ -287,7 +287,7 @@ class DetacherBlock(properties: BlockBehaviour.Properties) : DirectionalBlock(pr
             }
             val face = ship.shipToWorld.transformPosition(Vector3d(target.x + 0.5, target.y + 0.5, target.z + 0.5))
             level.playSound(null, face.x, face.y, face.z, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.0f, 0.8f)
-            level.playSound(null, face.x, face.y, face.z, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.0f, 0.7f)
+            level.playSound(null, face.x, face.y, face.z, SoundEvents.CHAIN.placeSound().get().value(), SoundSource.BLOCKS, 1.0f, 0.7f)
         }
 
         private class Push(val shipId: Long, val velocity: Vector3d, var waited: Int = 0)

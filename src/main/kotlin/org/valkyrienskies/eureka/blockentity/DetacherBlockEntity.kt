@@ -86,7 +86,7 @@ class DetacherBlockEntity(pos: BlockPos, state: BlockState) :
     }
 
     // Clients only need the pole to draw it
-    override fun getUpdateTag(registries: net.minecraft.core.HolderLookup.Provider): net.minecraft.nbt.CompoundTag =
+    override fun getUpdateTag(registries: net.minecraft.core.HolderGetter.Provider): net.minecraft.nbt.CompoundTag =
         net.minecraft.nbt.CompoundTag().apply {
             putLong(POLE_START_TAG, poleStart)
             putFloat(POLE_REACH_TAG, poleReach)

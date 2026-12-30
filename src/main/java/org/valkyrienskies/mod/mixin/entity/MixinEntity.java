@@ -10,13 +10,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import java.util.Set;
 import net.minecraft.CrashReport;
 import net.minecraft.CrashReportCategory;
+import net.minecraft.CrashReportUtil;
 import net.minecraft.ReportedException;
 import net.minecraft.core.BlockPos;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityFluidInteraction;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -26,6 +25,9 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import java.util.function.BooleanSupplier;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.BooleanOp;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
@@ -137,26 +139,10 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
     @WrapMethod(method = "updateSwimming")
     private void onUpdateSwimming(Operation<Void> original) {
         if (vs$isInSealedArea && ValkyrienSkies.isConnectivityEnabled(level.isClientSide())) {
-            this.wasTouchingWater = false;
             this.setSwimming(false);
             return;
         }
         original.call();
-    }
-
-    @WrapOperation(
-        method = "updateFluidInteraction",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/EntityFluidInteraction;isInFluid(Lnet/minecraft/tags/TagKey;)Z"
-        )
-    )
-    private boolean onUpdateFluidInteraction(final EntityFluidInteraction fluidInteraction, final TagKey<Fluid> fluid,
-        final Operation<Boolean> original) {
-        if (fluid == FluidTags.WATER && vs$isInSealedArea && ValkyrienSkies.isConnectivityEnabled(level.isClientSide())) {
-            return false;
-        }
-        return original.call(fluidInteraction, fluid);
     }
 
     @Inject(
@@ -192,13 +178,15 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
                         try {
                             collector.advanceStep(0);
                             blockState.entityInside(this.level, mutableBlockPos, self, collector, true);
-                            this.onInsideBlock(blockState);
+                            this.onInsideBlock(blockState, () -> Shapes.joinIsNotEmpty(
+                                blockState.getEntityInsideCollisionShape(this.level, mutableBlockPos, self).move(mutableBlockPos),
+                                Shapes.create(aABB.minX, aABB.minY, aABB.minZ, aABB.maxX, aABB.maxY, aABB.maxZ), BooleanOp.AND));
                         } catch (final Throwable var12) {
                             final CrashReport crashReport =
                                 CrashReport.forThrowable(var12, "Colliding entity with block");
                             final CrashReportCategory crashReportCategory =
                                 crashReport.addCategory("Block being collided with");
-                            CrashReportCategory.populateBlockDetails(crashReportCategory, this.level, mutableBlockPos,
+                            CrashReportUtil.populateBlockDetails(crashReportCategory, this.level, mutableBlockPos,
                                 blockState);
                             throw new ReportedException(crashReport);
                         }
@@ -377,7 +365,7 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
     protected abstract void positionRider(Entity passenger, Entity.MoveFunction callback);
 
     @Shadow
-    protected abstract void onInsideBlock(BlockState state);
+    protected abstract void onInsideBlock(BlockState state, BooleanSupplier touching);
 
     @Shadow
     public abstract double getZ();
@@ -408,11 +396,6 @@ public abstract class MixinEntity implements IEntityDraggingInformationProvider 
     @Shadow
     public abstract boolean isRemoved();
 
-    @Shadow
-    protected boolean wasTouchingWater;
-
-    @Shadow
-    protected boolean wasEyeInWater;
 
     @Shadow
     public abstract void setSwimming(boolean bl);

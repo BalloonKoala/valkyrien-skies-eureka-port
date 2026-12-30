@@ -17,6 +17,7 @@ import net.minecraft.client.gui.screens.ChatScreen
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.ConnectScreen
+import net.minecraft.network.QueryProperties
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.client.gui.screens.TitleScreen
 import io.netty.channel.Channel
@@ -72,7 +73,7 @@ class DevClientTest : FabricClientGameTest {
         }
         context.runOnClient<RuntimeException> { mc ->
             ConnectScreen.startConnecting(
-                TitleScreen(), mc, ServerAddress("localhost", 25565),
+                TitleScreen(), mc, ServerAddress("localhost", 25565, QueryProperties.EMPTY),
                 ServerData("test", "localhost", ServerData.Type.OTHER), false, null
             )
         }
@@ -335,7 +336,7 @@ class DevClientTest : FabricClientGameTest {
         val port = (System.getenv("VS_TEST_PORT") ?: "$LAN_PORT").toInt()
         context.runOnClient<RuntimeException> { mc ->
             ConnectScreen.startConnecting(
-                TitleScreen(), mc, ServerAddress("localhost", port),
+                TitleScreen(), mc, ServerAddress("localhost", port, QueryProperties.EMPTY),
                 ServerData("lan", "localhost:$port", ServerData.Type.LAN), false, null
             )
         }
@@ -1608,9 +1609,11 @@ class DevClientTest : FabricClientGameTest {
             return
         }
         ClientReceiveMessageEvents.GAME.register(ClientReceiveMessageEvents.Game { message, _ ->
-            val links = message.toFlatList().mapNotNull { part ->
-                (part.style.clickEvent as? ClickEvent.OpenUrl)?.let { "'${part.string}' opens ${it.uri()}" }
-            }
+            val links = ArrayList<String>()
+            message.visitUnbounded({ style, text ->
+                (style.clickEvent as? ClickEvent.OpenUrl)?.let { links.add("'$text' opens ${it.uri()}") }
+                java.util.Optional.empty<Unit>()
+            }, net.minecraft.network.chat.Style.EMPTY)
             log("chat: ${message.string} $links")
         })
         val save = context.worldBuilder().setUseConsistentSettings(false).create().use { world ->

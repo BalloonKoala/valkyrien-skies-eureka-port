@@ -1,6 +1,6 @@
 package org.valkyrienskies.mod.common.command.commands
 
-import org.valkyrienskies.mod.util.vsHasPermission
+import org.valkyrienskies.mod.util.vsPermission
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import net.minecraft.commands.CommandSourceStack
@@ -27,7 +27,7 @@ object DryCommand {
 
     fun register(vs: LiteralArgumentBuilder<CommandSourceStack>) {
         vs.then(literal("dry")
-            .requires{ it.vsHasPermission(VSGameConfig.SERVER.Commands.dryShipCommandPerms)}
+            .requires(vsPermission { VSGameConfig.SERVER.Commands.dryShipCommandPerms })
             .then(argument("ship", ShipArgument.ships())
                 .executes {
                     dryShip(it, ShipArgument.getShip(it, "ship"))

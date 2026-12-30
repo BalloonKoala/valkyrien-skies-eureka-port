@@ -14,7 +14,7 @@ import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.DirectionalBlock
-import net.minecraft.world.level.block.SoundType
+import net.minecraft.world.level.block.sounds.BlockSoundSets
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.StateDefinition
 import net.minecraft.world.phys.shapes.CollisionContext
@@ -24,7 +24,7 @@ import org.valkyrienskies.mod.common.util.toJOMLD
 
 class TestWingBlock() :
     DirectionalBlock(
-        vsBlockProperties("test_wing").strength(10.0f, 1200.0f).sound(SoundType.METAL)
+        vsBlockProperties("test_wing").strength(10.0f, 1200.0f).sound(BlockSoundSets.METAL)
     ), WingBlock {
 
     private val EAST_AABB = box(4.0, 0.0, 0.0, 12.0, 16.0, 16.0)

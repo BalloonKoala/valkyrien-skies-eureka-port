@@ -1,7 +1,7 @@
 package org.valkyrienskies.mod.common.command.commands
 
-import org.valkyrienskies.mod.util.vsHasPermission
-import com.mojang.brigadier.arguments.StringArgumentType
+import org.valkyrienskies.mod.util.vsPermission
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
@@ -14,13 +14,13 @@ import org.valkyrienskies.mod.common.vsCore
 object RenameCommand {
     fun register(vs: LiteralArgumentBuilder<CommandSourceStack>) {
         vs.then(literal("rename")
-            .requires{ it.vsHasPermission(VSGameConfig.SERVER.Commands.renameShipCommandPerms)}
+            .requires(vsPermission { VSGameConfig.SERVER.Commands.renameShipCommandPerms })
             .then(argument("ship", ShipArgument.ships())
-                .then(argument("newName", StringArgumentType.string())
+                .then(argument("newName", StringArgument.string())
                     .executes {
                         vsCore.renameShip(
                             ShipArgument.getShip(it, "ship") as ServerShip,
-                            StringArgumentType.getString(it, "newName")
+                            StringArgument.getString(it, "newName")
                         )
                         1
                     }

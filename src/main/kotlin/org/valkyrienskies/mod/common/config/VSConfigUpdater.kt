@@ -16,7 +16,7 @@ import org.valkyrienskies.mod.common.hooks.VSGameEvents.ConfigUpdateEntry
  * [applyFromConfigLoad] so that TOML changes propagate back into the in-memory Kotlin
  * configuration objects (e.g. `VSGameConfig.CLIENT.renderDebugText`).
  *
- * The `net.neoforged.fml.config.ModConfig` type is intentionally not referenced from this
+ * The `fuzs.forgeconfigapiport.fabric.fml.config.ModConfig` type is intentionally not referenced from this
  * module — it's not on the common module's compile classpath. Callers pass an abstracted
  * `(String) -> Any?` key-lookup so the platform module owns the ModConfig dependency.
  */

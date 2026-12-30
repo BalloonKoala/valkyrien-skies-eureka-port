@@ -1,6 +1,6 @@
 package org.valkyrienskies.mod.common.command.commands
 
-import org.valkyrienskies.mod.util.vsHasPermission
+import org.valkyrienskies.mod.util.vsPermission
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.literal
@@ -18,7 +18,7 @@ object GetAirCommand {
     private const val AIR_VALUES_PRESSURE_MESSAGE = "command.valkyrienskies.air_values.pressure"
 
     fun register(vs: LiteralArgumentBuilder<CommandSourceStack>) {
-        vs.then(literal("get-air").requires { it.vsHasPermission(VSGameConfig.SERVER.Commands.getAirValuesPerms)}
+        vs.then(literal("get-air").requires(vsPermission { VSGameConfig.SERVER.Commands.getAirValuesPerms })
             .executes {
                 val aero = it.source.level.shipObjectWorld.aerodynamicUtils
                 val height = it.source.position.y

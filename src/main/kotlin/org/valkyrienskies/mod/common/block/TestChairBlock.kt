@@ -12,7 +12,7 @@ import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.HorizontalDirectionalBlock
-import net.minecraft.world.level.block.SoundType
+import net.minecraft.world.level.block.sounds.BlockSoundSets
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.StateDefinition
 import net.minecraft.world.phys.BlockHitResult
@@ -27,7 +27,7 @@ import org.valkyrienskies.mod.common.ValkyrienSkiesMod
 import org.valkyrienskies.mod.common.util.toDoubles
 
 class TestChairBlock() : HorizontalDirectionalBlock(
-    vsBlockProperties("test_chair").strength(1.0f, 120.0f).sound(SoundType.WOOL)
+    vsBlockProperties("test_chair").strength(1.0f, 120.0f).sound(BlockSoundSets.WOOL)
 ) {
     private val SEAT_AABB: VoxelShape = box(0.0, 0.0, 0.0, 16.0, 8.0, 16.0)
 

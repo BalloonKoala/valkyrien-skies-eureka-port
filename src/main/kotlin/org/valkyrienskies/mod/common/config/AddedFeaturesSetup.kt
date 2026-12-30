@@ -1,12 +1,12 @@
 package org.valkyrienskies.mod.common.config
 
-import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry
-import fuzs.forgeconfigapiport.fabric.api.v5.ModConfigEvents
+import fuzs.forgeconfigapiport.fabric.api.v6.ConfigRegistry
+import fuzs.forgeconfigapiport.fabric.api.v6.ModConfigEvents
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.neoforged.fml.config.ModConfig
+import fuzs.forgeconfigapiport.fabric.fml.config.ModConfig
 import org.apache.logging.log4j.LogManager
 import org.valkyrienskies.mod.common.ValkyrienSkiesMod
 
@@ -24,7 +24,7 @@ object AddedFeaturesSetup {
     }
 
     fun register() {
-        ConfigRegistry.INSTANCE.register(ValkyrienSkiesMod.MOD_ID, ModConfig.Type.COMMON, AddedFeatures.SPEC, AddedFeatures.FILE)
+        ConfigRegistry.INSTANCE.register(ValkyrienSkiesMod.MOD_ID, ModConfig.Type.LOCAL, AddedFeatures.SPEC, AddedFeatures.FILE)
         AddedFeatures.registerCondition()
 
         PayloadTypeRegistry.clientboundConfiguration().register(AddedFeatures.Sync.TYPE, AddedFeatures.Sync.CODEC)

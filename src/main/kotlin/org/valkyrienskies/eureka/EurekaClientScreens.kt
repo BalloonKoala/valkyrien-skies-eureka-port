@@ -1,6 +1,5 @@
 package org.valkyrienskies.eureka
 
-import net.minecraft.client.gui.screens.MenuScreens
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Inventory
@@ -13,6 +12,7 @@ import org.valkyrienskies.eureka.EurekaScreens.SHIP_HELM
 import org.valkyrienskies.eureka.gui.engine.EngineScreen
 import org.valkyrienskies.eureka.gui.shiphelm.ShipHelmScreen
 import org.valkyrienskies.eureka.registry.RegistrySupplier
+import org.valkyrienskies.mod.client.ClientRegistration
 
 private typealias SFactory<T> = (handler: T, playerInv: Inventory, text: Component) -> AbstractContainerScreen<T>
 
@@ -20,7 +20,7 @@ private data class ClientScreenRegistar<T : AbstractContainerMenu>(
     val type: RegistrySupplier<MenuType<T>>,
     val factory: SFactory<T>
 ) {
-    fun register() = MenuScreens.register(type.get(), factory)
+    fun register() = ClientRegistration.menuScreen(type.get(), factory)
 }
 
 object EurekaClientScreens {

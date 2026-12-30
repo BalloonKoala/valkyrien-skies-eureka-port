@@ -3,7 +3,6 @@ package org.valkyrienskies.eureka
 import net.minecraft.resources.Identifier
 import net.minecraft.resources.ResourceKey
 import net.minecraft.client.renderer.entity.EntityRendererProvider
-import net.minecraft.client.renderer.entity.EntityRenderers
 import net.minecraft.core.registries.Registries
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
@@ -12,6 +11,7 @@ import net.minecraft.world.level.Level
 import org.valkyrienskies.eureka.entity.Cannonball
 import org.valkyrienskies.eureka.registry.DeferredRegister
 import org.valkyrienskies.eureka.registry.RegistrySupplier
+import org.valkyrienskies.mod.client.ClientRegistration
 
 private typealias EFactory<T> = (EntityType<T>, Level) -> T
 private typealias RFactory<T> = EntityRendererProvider<T>
@@ -21,7 +21,7 @@ private data class ToRegEntityRenderer<T : Entity>(
     val renderer: RFactory<in T>
 ) {
     fun register() =
-        EntityRenderers.register(type.get(), renderer)
+        ClientRegistration.entityRenderer(type.get(), renderer)
 }
 
 object EurekaEntities {

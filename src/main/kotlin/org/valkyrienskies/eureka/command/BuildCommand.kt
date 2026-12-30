@@ -1,7 +1,7 @@
 package org.valkyrienskies.eureka.command
 
 import com.mojang.brigadier.CommandDispatcher
-import com.mojang.brigadier.arguments.IntegerArgumentType
+import net.minecraft.commands.arguments.IntegerArgument
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import net.minecraft.commands.CommandSourceStack
@@ -18,7 +18,7 @@ import org.valkyrienskies.mod.common.config.VSGameConfig
 import org.valkyrienskies.mod.common.dimensionId
 import org.valkyrienskies.mod.common.getLevelFromDimensionId
 import org.valkyrienskies.mod.common.shipObjectWorld
-import org.valkyrienskies.mod.util.vsHasPermission
+import org.valkyrienskies.mod.util.vsPermission
 import org.valkyrienskies.mod.util.logger
 import kotlin.math.max
 import kotlin.math.sqrt
@@ -36,7 +36,7 @@ object BuildCommand {
         dispatcher.register(
             literal("vs").then(
                 literal("build")
-                    .requires { it.vsHasPermission(VSGameConfig.SERVER.Commands.deleteShipCommandPerms) }
+                    .requires(vsPermission { VSGameConfig.SERVER.Commands.deleteShipCommandPerms })
                     .then(action("unassemble", delete = false))
                     .then(action("delete", delete = true))
             )
@@ -47,8 +47,8 @@ object BuildCommand {
         literal(name)
             .then(literal("all").executes { run(it, delete, null) })
             .then(
-                argument("distance", IntegerArgumentType.integer(0))
-                    .executes { run(it, delete, IntegerArgumentType.getInteger(it, "distance")) }
+                argument("distance", IntegerArgument.integer(0))
+                    .executes { run(it, delete, IntegerArgument.getInteger(it, "distance")) }
             )
 
     private fun run(context: CommandContext<CommandSourceStack>, delete: Boolean, distance: Int?): Int {

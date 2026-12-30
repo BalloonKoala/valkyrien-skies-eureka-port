@@ -34,7 +34,7 @@ public abstract class MixinLivingEntity extends Entity {
         method = "checkFallDamage",
         at = @At("HEAD")
     )
-    private void toShip(double d, boolean bl, BlockState blockState, BlockPos blockPos, CallbackInfo ci, @Share("originalPos")
+    private void toShip(boolean bl, BlockState blockState, BlockPos blockPos, CallbackInfo ci, @Share("originalPos")
         LocalRef<Vec3> originalPos) {
         Ship ship = VSGameUtilsKt.getShipManagingPos(level(), blockPos);
         if (ship != null) {
@@ -48,7 +48,7 @@ public abstract class MixinLivingEntity extends Entity {
         method = "checkFallDamage",
         at = @At("RETURN")
     )
-    private void toWorld(double d, boolean bl, BlockState blockState, BlockPos blockPos, CallbackInfo ci, @Share("originalPos")
+    private void toWorld(boolean bl, BlockState blockState, BlockPos blockPos, CallbackInfo ci, @Share("originalPos")
     LocalRef<Vec3> originalPos){
         if(originalPos.get() != null) {
             ((EntityAccessor)this).setPosNoUpdates(originalPos.get());

@@ -9,7 +9,7 @@ import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.Identifier
-import net.minecraft.resources.RegistryOps
+import net.minecraft.core.HolderGetter
 import net.neoforged.neoforge.common.ModConfigSpec
 import kotlin.properties.ReadOnlyProperty
 
@@ -202,7 +202,7 @@ object AddedFeatures {
      */
     class FeatureCondition(val feature: String) : ResourceCondition {
         override fun getType(): ResourceConditionType<*> = CONDITION
-        override fun test(registryInfo: RegistryOps.RegistryInfoLookup?): Boolean = local()[feature] ?: true
+        override fun test(registries: HolderGetter.Provider?): Boolean = local()[feature] ?: true
     }
 
     val CONDITION: ResourceConditionType<FeatureCondition> = ResourceConditionType.create(

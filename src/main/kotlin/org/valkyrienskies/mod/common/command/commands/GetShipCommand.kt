@@ -1,6 +1,6 @@
 package org.valkyrienskies.mod.common.command.commands
 
-import org.valkyrienskies.mod.util.vsHasPermission
+import org.valkyrienskies.mod.util.vsPermission
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.literal
@@ -17,7 +17,7 @@ object GetShipCommand {
 
     fun register(vs: LiteralArgumentBuilder<CommandSourceStack>) {
         vs.then(literal("get-ship")
-        .requires{ it.vsHasPermission(VSGameConfig.SERVER.Commands.getShipCommandPerms)}
+        .requires(vsPermission { VSGameConfig.SERVER.Commands.getShipCommandPerms })
         .executes {
             var success = false
             val sourceEntity: Entity? = it.source.entity

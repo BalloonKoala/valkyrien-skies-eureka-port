@@ -25,7 +25,7 @@ public abstract class MixinCamera {
     @WrapOperation(
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/Level;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"),
-        method = "getFluidInCamera"
+        method = "calculateFogType"
     )
     private FluidState getFluidInCamera(final Level instance, final BlockPos blockPos,
         final Operation<FluidState> getFluidState) {
@@ -54,7 +54,7 @@ public abstract class MixinCamera {
     @WrapOperation(
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/material/FluidState;getHeightForCamera(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)F"),
-        method = "getFluidInCamera"
+        method = "calculateFogType"
     )
     private float fluidHeightOverride(final FluidState instance, final BlockGetter arg, final BlockPos arg2,
         final Operation<Float> getHeight) {

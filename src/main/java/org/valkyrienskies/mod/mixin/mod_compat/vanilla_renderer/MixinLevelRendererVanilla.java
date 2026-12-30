@@ -280,13 +280,15 @@ public abstract class MixinLevelRendererVanilla implements LevelRendererDuck, Le
 
     @WrapOperation(
         method = "extractSectionDrawGroups",
-        at = @At(value = "NEW", target = "(IIIF)Lnet/minecraft/client/renderer/DynamicGpuData$ChunkSectionInfo;")
+        at = @At(value = "NEW", target = "(IIIFII)Lnet/minecraft/client/renderer/DynamicGpuData$ChunkSectionInfo;")
     )
     private DynamicGpuData.ChunkSectionInfo vs$shipSectionInfo(final int x, final int y, final int z,
-        final float visibility, final Operation<DynamicGpuData.ChunkSectionInfo> original) {
+        final float visibility, final int bufferStart, final int bakedBufferStart,
+        final Operation<DynamicGpuData.ChunkSectionInfo> original) {
         if (vs$drawingShip == null) {
-            return original.call(x, y, z, visibility);
+            return original.call(x, y, z, visibility, bufferStart, bakedBufferStart);
         }
-        return original.call(x + vs$sectionOffsetX, y + vs$sectionOffsetY, z + vs$sectionOffsetZ, visibility);
+        return original.call(x + vs$sectionOffsetX, y + vs$sectionOffsetY, z + vs$sectionOffsetZ, visibility, bufferStart,
+            bakedBufferStart);
     }
 }
